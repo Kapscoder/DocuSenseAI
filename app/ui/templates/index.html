@@ -1,0 +1,736 @@
+
+<!DOCTYPE html>
+
+<html lang="en" class="light-style layout-navbar-fixed layout-menu-fixed layout-compact " dir="ltr" data-theme="theme-default" data-assets-path="../../static/assets/" data-template="vertical-menu-template">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+
+    <title>DocuSense AI</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="~/images/favicon.ico" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com/">
+    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Orbitron:wght@400..900&family=Prompt:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="../../static/assets/vendor/fonts/boxicons.css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/fonts/fontawesome.css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/fonts/flag-icons.css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/libs/spinkit/spinkit.css" />
+
+    <!-- Core CSS -->
+    <link rel="stylesheet" href="../../static/assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css" />
+    <link rel="stylesheet" href="../../static/assets/css/demo.css" />
+
+    <!-- Vendors CSS -->
+    <link rel="stylesheet" href="../../static/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/libs/typeahead-js/typeahead.css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.css" />
+    <link rel="stylesheet" href="../../static/assets/vendor/libs/sweetalert2/sweetalert2.css" />
+    <link href="../../static/assets/vendor/libs/dropzone/dropzone.css" rel="stylesheet" />
+    <!-- Page CSS -->
+
+    <link rel="stylesheet" href="../../static/assets/vendor/css/pages/app-chat.css">
+    <!-- <link href="../../static/assets/css/monokai-sublime.min.css" rel="stylesheet" /> -->
+    <script>
+        const assetBasePath = "../../static/assets";
+        window.assetsPath = "../../static/assets";
+    </script>
+    <script src="../../static/assets/vendor/js/helpers.js"></script>
+    <script src="../../static/assets/vendor/js/template-customizer.js"></script>
+    <script src="../../static/assets/js/config.js" asp-append-version="true"></script>
+
+    <style>
+
+        .moduleCard {
+            cursor: pointer;
+        }
+
+        .imgUser {
+            height: 4em;
+            width: 4em;
+            object-fit: cover;
+            object-position: top center;
+        }
+
+        .logo-text {
+            font-family: 'Orbitron', sans-serif !important;
+            text-transform: uppercase !important;
+        }
+
+        #imgIntro {
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            margin-top: 0rem;
+            max-height: 10rem;
+        }
+
+        #txtIntro {
+            text-align: center;
+            margin-top: 0rem;
+            margin-bottom: 0.5rem !important;
+            /* font-family: 'Orbitron', sans-serif !important; */
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        #txtIntroShort {
+            text-align: center;
+            margin-top: 0rem;
+            margin-bottom: 2.5rem;
+            /* font-family: 'Orbitron', sans-serif !important; */
+            font-size: 1rem;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        #btnNewChat {
+            background-color: #696cff;
+            color: white;
+            margin-bottom: 0.75rem;
+        }
+
+        .sageDiv {
+            display: none;
+        }
+
+            .sageDiv img {
+                width: 100%;
+                height: 100%;
+            }
+
+        .chatNav {
+            position: relative;
+        }
+
+        @media screen and (max-width: 768px) {
+            .sageDiv {
+                display: block !important;
+                position: absolute;
+                width: 40px;
+                left: 45%;
+            }
+        }
+
+    </style>
+    <script>
+        const defaultUserImage = '/static/assets/img/login-vector.png'
+    </script>
+</head>
+
+<body>
+    <div class="layout-wrapper layout-content-navbar  ">
+        <div class="layout-container">
+            <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+                <div class="app-brand demo ">
+                    <a href="#" class="app-brand-link">
+                        <span class="app-brand-logo demo">
+                            <img src="../static/images/ai_image.png" style="min-width: 2.25rem;max-width: 2.25rem;" />
+                        </span>
+                        <span class="app-brand-text logo-text demo menu-text fw-bold ms-2" style="margin-left: 1rem !important; font-size: 0.875rem; ">Docusense AI</span>
+                    </a>
+
+                    <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto">
+                        <i class="bx bx-chevron-left bx-sm align-middle"></i>
+                    </a>
+                </div>
+
+                <div class="menu-inner-shadow"></div>
+                <!-- <button class="btn btn-primary" style="margin: 0.5rem 1rem;" onclick="NewChat();">
+                <span class="tf-icons bx bx-plus me-1"></span>New Chat
+                </button>  -->
+
+                <ul class="menu-inner py-1" id="divConvoHistory">
+                    <li class="menu-item">
+                        <a href="javascript:void(0);" onclick="NewChat();" class="menu-link" id="btnNewChat">
+                            <i class="menu-icon tf-icons bx bx-plus"></i>
+                            <div class="text-truncate">New Chat</div>
+                        </a>
+                    </li>
+                    <li class="menu-item open">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-calendar-event"></i>
+                            <div class="text-truncate">Today</div>
+                        </a>
+                        <ul class="menu-sub">
+                        </ul>
+                    </li>
+                    <li class="menu-item">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-calendar"></i>
+                            <div class="text-truncate">Yesterday</div>
+                        </a>
+                        <ul class="menu-sub">
+                        </ul>
+                    </li>
+                    <li class="menu-item">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-calendar"></i>
+                            <div class="text-truncate">Previous 7 Days</div>
+                        </a>
+                        <ul class="menu-sub">
+                        </ul>
+                    </li>
+                    <li class="menu-item">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-calendar"></i>
+                            <div class="text-truncate">Previous 30 Days</div>
+                        </a>
+                        <ul class="menu-sub">
+                        </ul>
+                    </li>
+                    <li class="menu-item">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-calendar"></i>
+                            <div class="text-truncate">Older</div>
+                        </a>
+                        <ul class="menu-sub">
+                        </ul>
+                    </li>
+                </ul>
+
+            </aside>
+            <!-- / Menu -->
+            <!-- Layout container -->
+            <div class="layout-page">
+
+                <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme" id="layout-navbar">
+
+                    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0   d-xl-none ">
+                        <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
+                            <i class="bx bx-menu bx-sm"></i>
+                        </a>
+                    </div>
+
+
+                    <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+                        <div class="sageDiv">
+                            <img src="../static/images/ai_image.png" />
+                        </div>
+                        <ul class="navbar-nav flex-row align-items-center ms-auto">
+
+                            <!-- User -->
+
+                            <li class="nav-item navbar-dropdown dropdown-user dropdown">
+                                <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
+                                    <div class="avatar avatar-online">
+                                        <img src="/static/assets/img/login-vector.png" class="w-px-40 rounded-circle imgUser" onerror="this.src = defaultUserImage">
+                                    </div>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="/index">
+                                            <div class="d-flex">
+                                                <div class="flex-shrink-0 me-3">
+                                                    <div class="avatar avatar-online">
+                                                        <img src="/static/assets/img/login-vector.png" class="w-px-40 rounded-circle imgUser" onerror="this.src = defaultUserImage">
+                                                    </div>
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <span class="fw-medium d-block" id="lblUserName">User</span>
+                                                    <small class="text-muted" id="lblUserJobTitle">{{ mode }}</small>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <div class="dropdown-divider"></div>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="/logout">
+                                            <i class="bx bx-power-off me-2"></i>
+                                            <span class="align-middle">Log Out</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <!--/ User -->
+                        </ul>
+
+                    </div>
+                </nav>
+                <!-- / Navbar -->
+                <!-- Content wrapper -->
+                <div class="content-wrapper">
+
+                    <!-- Content -->
+                    <div class="container-xxl flex-grow-1 container-p-y" style="padding-bottom:0px !important">
+
+                        <div class="app-chat overflow-hidden card">
+                            <div class="row g-0">
+                                <!-- Chat History -->
+                                
+                                <div class="col app-chat-history">
+                                    <div class="chat-history-wrapper">
+                                        <div class="chat-history-body">
+                                            <div id="intro">
+                                                <p id="txtIntro">DocuSense AI</p>
+                                                <p id="txtIntroShort">{{ notice }}</p>
+                                                <form action="#" class="dropzone needsclick mt-4" id="pdfUploadControl">
+                                                    <div class="dz-message needsclick">
+                                                        Drop files here or click to upload
+                                                        <span class="note needsclick">(Max file size 10 MB)</span>
+                                                    </div>
+                                                    <div class="fallback">
+                                                        <input name="file" type="file" />
+                                                    </div>
+                                                </form>
+                                                <div style="text-align: center; margin-top: 1rem;">
+                                                    <button class="btn btn-primary" type="button" id="btnPDFUpload" disabled onclick="UploadPDF()">Upload and Start Chat</button>
+                                                </div>
+                                            </div>
+                                            <div class="row" style="display:none">
+                                                <div class="col">
+                                                    <ul class="list-unstyled chat-history mb-0" id="chatSection" style="display:none">
+                                                    </ul>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex overflow-hidden" id="respLoader" style="display:none !important">
+                                                <div class="user-avatar flex-shrink-0 me-3">
+                                                    <div class="avatar avatar-sm">
+                                                        <img src="../static/images/ai_image.png" alt="Avatar" class="rounded-circle">
+                                                    </div>
+                                                </div>
+                                                <div class="sk-wave sk-primary">
+                                                    <div class="sk-wave-rect"></div>
+                                                    <div class="sk-wave-rect"></div>
+                                                    <div class="sk-wave-rect"></div>
+                                                    <div class="sk-wave-rect"></div>
+                                                    <div class="sk-wave-rect"></div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                        <!-- Chat message form -->
+                                        <div class="chat-history-footer">
+                                            <form class="form-send-message d-flex justify-content-between align-items-center ">
+                                                
+                                                <textarea class="form-control message-input border-0 me-3 shadow-none" rows="1" id="txtInput" placeholder="{{ placeholder }}" disabled></textarea>
+                                                <div class="message-actions d-flex align-items-center">
+                                                    
+                                                    <button class="btn btn-primary d-flex send-msg-btn"  type="button" id="sendButton" onclick="SendMessage()" disabled>
+                                                        <i class="bx bx-paper-plane me-md-1 me-0"></i>
+                                                        <span class="align-middle d-md-inline-block d-none">Send</span>
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- /Chat History -->
+                                <div class="app-overlay"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- / Content -->
+                    <div class="content-backdrop fade"></div>
+                </div>
+                <!-- Content wrapper -->
+            </div>
+            <!-- / Layout page -->
+        </div>
+
+        <!-- Overlay -->
+        <div class="layout-overlay layout-menu-toggle"></div>
+
+        <div class="drag-target"></div>
+
+    </div>
+
+
+
+    <script id="botMsg" type="text/template">
+        <li class="chat-message">
+            <div class="d-flex overflow-hidden">
+                <div class="user-avatar flex-shrink-0 me-3">
+                    <div class="avatar avatar-sm">
+                        <img src="../static/images/ai_image.png" alt="KEC GPT" class="rounded-circle">
+                    </div>
+                </div>
+                <div class="chat-message-wrapper flex-grow-1">
+                    <div class="chat-message-text" id="{messageId}">
+                        {message}
+                    </div>
+                    <div class="text-muted mt-1">
+                        <small>{time}</small>
+                       
+                    </div>
+                </div>
+            </div>
+        </li>
+    </script>
+
+    <script id="userMsg" type="text/template">
+        <li class="chat-message chat-message-right">
+            <div class="d-flex overflow-hidden">
+                <div class="chat-message-wrapper flex-grow-1">
+                    <div class="chat-message-text">
+                        <p class="mb-0">{message}</p>
+                    </div>
+                    <div class="text-end text-muted mt-1">
+                        <small>{time}</small>
+                    </div>
+                </div>
+                <div class="user-avatar flex-shrink-0 ms-3">
+                    <div class="avatar avatar-sm">
+                        <img src="/static/assets/img/login-vector.png" class="imgUser rounded-circle" alt="User" onerror="this.src = '{defaultUserImage}'">
+                    </div>
+                </div>
+            </div>
+        </li>
+    </script>
+    <script src="../../static/assets/vendor/libs/jquery/jquery.js"></script>
+    <script src="../../static/assets/vendor/libs/popper/popper.js"></script>
+    <script src="../../static/assets/vendor/js/bootstrap.js"></script>
+    <script src="../../static/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
+    <script src="../../static/assets/vendor/libs/hammer/hammer.js"></script>
+    <script src="../../static/assets/vendor/libs/typeahead-js/typeahead.js"></script>
+    <script src="../../static/assets/vendor/js/menu.js"></script>
+    <script src="../../static/assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.js"></script>
+    <script src="../../static/assets/js/main.js"></script>
+    <script src="../../static/assets/js/app-chat.js"></script>
+    <script src="../../static/assets/vendor/libs/sweetalert2/sweetalert2.js"></script>
+    <script src="../../static/assets/vendor/libs/dropzone/dropzone.js"></script>
+    <script src="../../static/assets/js/showdown.min.js"></script>
+    <script src="../../static/assets/js/marked.min.js"></script>
+
+    <script src="../../static/assets/js/highlight.min.js"></script>
+    
+
+
+    <script src="../../static/assets/js/common.js"></script>
+    
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId_session = Number("{{ user_id }}");
+
+        var sid = urlParams.get('sid');
+       
+        const filesToUpload = [];
+        const DATE_DISPLAY_FORMAT = 'DD-MMM-YYYY';
+        const DATETIME_DISPLAY_FORMAT = 'DD-MMM-YYYY hh:mm A';
+        const FORMAT_DATE = d => {
+            if (!d || !moment(d).isValid()) {
+                return "--";
+            }
+            return moment(d).format(DATE_DISPLAY_FORMAT);
+        };
+        const FORMAT_DATETIME = d => {
+            if (!d || !moment(d).isValid()) {
+                return "--";
+            }
+            return moment(d).format(DATETIME_DISPLAY_FORMAT);
+        };
+        var introHidden = false;
+       
+        const user = {
+            UserID: userId_session
+        }
+        var userImg = "/static/assets/img/login-vector.png";
+        var botAvatarUrl = '';
+
+        var prompId = 1;
+        var loadingGifPath = "../../static/assets/img/loader.gif"
+
+        $(document).ready(function () {
+            if (!user.UserID) {
+                window.location.href = '/'
+            }
+            loadOldFiles(user?.UserID)
+          
+            $('.imgUser').attr("src", "/static/assets/img/login-vector.png");
+
+            
+         
+
+
+            if (sid) {
+               
+                Swal.fire({
+                    title: 'Loading Conversation...',
+                    html: '<img src="' + loadingGifPath + '" alt="loading" style="width:100px;"><br>Please wait while the chat context is loaded.',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                });
+                loadOldConvoChat(sid);
+                if (!introHidden) { introHidden = true; $("#intro").hide(); $("#chatSection").show(); $("#chatSection").closest('.row').show(); }
+                document.getElementById('txtInput').disabled = false;
+                document.getElementById('sendButton').disabled = false;
+
+
+                
+            }
+            
+        })
+
+        
+        const dropzoneMulti = new Dropzone('#pdfUploadControl', {
+            previewTemplate: dropzonePreviewTemplate,
+            autoProcessQueue: false,
+            parallelUploads: 1,
+            maxFilesize: 10,
+            maxFiles: 1,
+            acceptedFiles: '.pdf',
+            addRemoveLinks: true,
+            init: function () {
+                this.on("addedfile", function (file) {
+                    filesToUpload.push(file);
+                    $("#btnPDFUpload").prop("disabled", false)
+                });
+                this.on("removedfile", function (file) {
+                    const index = filesToUpload.indexOf(file);
+                    if (index > -1) {
+                        filesToUpload.splice(index, 1);
+                    }
+                    if (filesToUpload.length == 0) {
+                        $("#btnPDFUpload").prop("disabled", true)
+                    }
+                });
+            }
+        });
+
+
+        
+
+        function UploadPDF() {
+            if (filesToUpload.length < 1) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "No File Selected",
+                    text: "Please select a file first.",
+                });
+                return;
+            }
+
+            let formData = new FormData();
+            formData.append("file", filesToUpload[0]);
+            formData.append("user_id", user.UserID)
+
+            // Show uploading Swal
+            let uploadAlert = Swal.fire({
+                title: "Uploading...",
+                text: "Please wait while your file is being uploaded.",
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            $.ajax({
+                url: "/api/file-handler/upload-file",  // Replace with your FastAPI endpoint
+                type: "POST",
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (response) {
+                    sid = response["src_id"];
+                    window.history.replaceState(null, "", "/index?sid=" + sid);
+                    loadOldFiles();
+                    Swal.fire({
+                        icon: "success",
+                        title: "Upload Successful",
+                        text: "Your file has been uploaded successfully!",
+                        allowOutsideClick: false,
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $("#intro").hide();
+                            $("#chatSection").show();
+                            $("#chatSection").closest('.row').show();
+                            document.getElementById('txtInput').disabled = false;
+                            document.getElementById('sendButton').disabled = false;
+                            appendMessage('bot', 'Document loaded. {{ placeholder }}');
+                        }
+                    });
+                },
+                error: function (xhr, status, error) {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Upload Failed",
+                        text: xhr.responseJSON?.detail || error,
+                    });
+                }
+            });
+           
+        }
+
+       
+
+        $('#txtInput').keydown(function (event) {
+            if (event.keyCode === 13 && !event.shiftKey) {  // Check if Enter is pressed without Shift
+                event.preventDefault();
+                SendMessage();
+            }
+        });
+
+        function SendMessage() {
+            if (!introHidden) { introHidden = true; $("#intro").hide(); $("#chatSection").show(); $("#chatSection").closest('.row').show(); }
+            var message = $('#txtInput').val().trim();
+
+            if (message) {
+                appendMessage('user', message)
+                showLoader();
+               
+
+                var formData = new FormData();
+                formData.append("query", message);
+                formData.append("src_id", sid);
+
+                var settings = {
+                    "url": "api/chat-handler/chat",
+                    "method": "POST",
+                    "timeout": 0,
+                    "processData": false,
+                    "mimeType": "multipart/form-data",
+                    "contentType": false,
+                    "data": formData,
+                    "dataType": "json"
+
+                };
+
+                $.ajax(settings).done(function (response) {
+                var htmlContent = response.content;
+
+                appendMessage('bot', htmlContent)
+                scrollToBottom();
+                }).fail(function (xhr) {
+                    Swal.fire({icon: 'error', title: 'Chat unavailable', text: xhr.responseJSON?.detail || 'Please try again.'});
+                }).always(function () {
+                    hideLoader();
+                });
+                
+               
+            }
+            $('#txtInput').val('');
+            prompId = prompId + 1;
+        }
+
+       
+        function appendMessage(type, message, messageId) {
+            var template = type == 'user' ? $('#userMsg').html() : $('#botMsg').html();
+            var currentTime = new Date();
+            var formattedTime = currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+            const safe = $('<div>').text(message).html().replace(/\n/g, '<br>');
+            template = template.replace('{message}', () => safe);
+            template = template.replace('{time}', formattedTime);
+            if (type == 'user') {
+                template = template.replace('{userId}', user.UserID);
+            } else {
+                template = template.replace('{botImage}', botAvatarUrl);
+                template = template.replace('{messageId}', messageId);
+
+            }
+            $('#chatSection').append(template);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            var chatSection = $('.chat-history-body');
+            chatSection.scrollTop(chatSection.prop('scrollHeight'));
+        }
+
+        function showLoader() {
+            var loader = document.getElementById('respLoader');
+            loader.style.cssText += '; display: flex !important;';
+        }
+
+        function hideLoader() {
+            var loader = document.getElementById('respLoader');
+            loader.style.cssText += '; display: none !important;';
+        }
+
+      
+        function loadOldFiles(userId) {
+
+            var payload = new FormData()
+            payload.append('user_id', user.UserID)
+
+            $.ajax({
+                url: `api/file-handler/get-user-old-files`,
+                type: 'POST',
+                data: payload,
+                contentType: false,
+                processData: false,
+                success: function (files) {
+                    const sections = {
+                        "Today": $('#divConvoHistory .menu-item:eq(1) .menu-sub'),
+                        "Yesterday": $('#divConvoHistory .menu-item:eq(2) .menu-sub'),
+                        "Previous 7 Days": $('#divConvoHistory .menu-item:eq(3) .menu-sub'),
+                        "Previous 30 Days": $('#divConvoHistory .menu-item:eq(4) .menu-sub'),
+                        "Older": $('#divConvoHistory .menu-item:eq(5) .menu-sub')
+                    };
+
+                    Object.values(sections).forEach(section => section.empty());
+                    for (let i = 0; i < files.length; i++) {
+                        const file = files[i];
+                        const newListItem = $('<li class="menu-item"></li>');
+                        const newLink = $(`<a href="javascript:void(0);" onclick="openOldChat('${file.src_id}')" class="menu-link">`);
+                        const fileName = $('<div class="text-truncate"></div>').text(file.file_name);
+                        newLink.append(fileName);
+                        newListItem.append(newLink);
+
+                        const section = sections[file.file_time_frame] || sections["Older"];
+                        section.append(newListItem);
+                    }
+                },
+                error: function (err) {
+                    console.log('Error fetching file history:', err);
+                }
+            });
+        }
+
+        function openOldChat(sourceId) {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('sid', sourceId);
+            window.location.href = currentUrl.toString();
+        }
+
+        function NewChat() {
+            window.location.href = '/index'
+        }
+
+        function loadOldConvoChat(src_id) {
+            $.ajax({
+                url: `api/chat-handler/get-chat-history/${src_id}`,
+                type: 'GET',
+                contentType: 'application/json',
+                success: function (conversationData) {
+                     
+                    if (conversationData.messages.length > 0) {
+                        conversationData.messages.forEach(function (message) {
+                            if (message.role == 'user') {
+                                appendMessage('user', message.content);
+                            } else {
+                                appendMessage('bot', message.content, prompId);
+                                prompId = prompId + 1;
+                            }
+                        });
+                        hljs.highlightAll();
+                        introHidden = true;
+                        $("#intro").hide();
+                        $("#chatSection").show();
+                        $("#chatSection").closest('.row').show();
+                        scrollToBottom();
+                    }
+
+                    Swal.close();
+                },
+                error: function (err) {
+                    Swal.fire({icon: 'error', title: 'History unavailable', text: err.responseJSON?.detail || 'Please try again.'});
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+uploads/
+vectorDB/
+*.sqlite*
+*.log
+.pytest_cache/
+.cache/

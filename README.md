@@ -1,0 +1,41 @@
+# DocuSenseAI
+
+Register an account, sign in, and upload a text-based PDF up to 10 MB. Local search returns matching passages with page numbers. Select a file in the sidebar to reopen its history.
+
+## Windows setup
+
+Run these commands in PowerShell from the project directory with Python 3.13.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.\.venv\Scripts\python.exe main.py
+```
+
+Open http://127.0.0.1:8000/register. Stop the server with Ctrl+C. After setup only the last command is needed. Restart after changing settings.
+
+## Local storage and configuration
+
+SQLite creates docusense.sqlite3 at startup. No PostgreSQL credentials or AI key are needed for local search. SQLite starts with its own accounts and history. Existing PostgreSQL data is separate.
+
+The server stores extracted PDF text and optional indexes under vectorDB. It stores account information and conversations in the database. Keep these folders and .env private. Use only indexes created by this app. If this directory syncs through OneDrive, local files may also sync.
+
+Set SECRET_KEY to a random private string for persistent session signing across restarts. If blank, a new signing key is generated on startup. Sessions expire after one hour.
+
+## Optional PostgreSQL
+
+Create a database and apply schema.sql to a new database using psql or pgAdmin. For an existing database, check the columns against schema.sql before switching. The app does not migrate records. Set DB_BACKEND=postgres and configure DB_NAME, DB_USER, DB_PASSWORD, DB_HOST and DB_PORT in .env. Restart the app.
+
+## Optional AI answers
+
+Set SEARCH_MODE=semantic and supply a valid GROQ_API_KEY and GROQ_MODEL in .env. Restart and upload the document again. The first upload and question require network access to download FastEmbed and FlashRank models. Embeddings and reranking run locally. Questions and retrieved text go to Groq for answer generation. Only use documents you are authorized to share. Local mode sends no questions or passages to Groq.
+
+## Verification
+
+```powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe smoke_test.py
+```
+
+The smoke test uses a temporary SQLite database and a generated sample PDF. It checks authentication, upload validation, retrieval, saved history and isolation between two accounts. It does not call Groq or PostgreSQL.
