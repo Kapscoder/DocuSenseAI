@@ -5,15 +5,29 @@ from functools import lru_cache
 
 import pymupdf
 from fastapi import HTTPException
+from langchain_core.embeddings import Embeddings
 from app.config import DATA, SEARCH_MODE
 
 VECTOR_DB = DATA / "vectorDB"
 
 
+class PDFEmbeddings(Embeddings):
+    """Use FastEmbed directly to avoid the community wrapper's string version check."""
+
+    def __init__(self):
+        from fastembed import TextEmbedding
+        self.model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [vector.tolist() for vector in self.model.embed(texts)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return next(self.model.query_embed(text)).tolist()
+
+
 @lru_cache
 def embedding():
-    from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
-    return FastEmbedEmbeddings()
+    return PDFEmbeddings()
 
 
 def index_pdf(content, directory):
