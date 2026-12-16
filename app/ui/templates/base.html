@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Workspace{% endblock %} · DocuSense AI</title>
+  <link rel="icon" href="/static/images/mark.svg">
+  <link rel="stylesheet" href="/static/assets/vendor/fonts/boxicons.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body>
+{% macro brand(url) %}
+<a class="brand" href="{{ url }}"><img width="38" height="38" src="/static/images/mark.svg" alt="">DocuSense<span>AI</span></a>
+{% endmacro %}
+{% block content %}{% endblock %}
+</body>
+</html>

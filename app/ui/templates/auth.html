@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% set action = "Create account" if register else "Sign in" %}
+{% block title %}{{ action }}{% endblock %}
+{% macro password(id, label, hint) %}
+<label for="{{ id }}">{{ label }}</label>
+<div class="field">
+  <i class="bx bx-lock-alt"></i>
+  <input type="password" id="{{ id }}" name="{{ id }}" placeholder="{{ hint }}"
+         autocomplete="{{ 'new-password' if register else 'current-password' }}" required {% if register %}minlength="6"{% endif %}>
+  <button type="button" aria-label="Show {{ label|lower }}" aria-controls="{{ id }}"><i class="bx bx-hide"></i></button>
+</div>
+{% endmacro %}
+{% block content %}
+<main class="auth">
+  <section class="cover">
+    <canvas aria-hidden="true"></canvas>
+    {{ brand('/') }}
+    <div class="pitch">
+      <div aria-live="polite">
+        <h2>Your documents,<br><span>understood.</span></h2>
+        <p>Search your PDFs, ask questions, and find the answers you need in seconds.</p>
+      </div>
+      <div class="slides" role="group" aria-label="Explore features">
+        <button aria-label="Overview" aria-pressed="true"></button>
+        <button aria-label="PDF search" aria-pressed="false"></button>
+        <button aria-label="Document history" aria-pressed="false"></button>
+      </div>
+    </div>
+  </section>
+  <section class="entry">
+    <div class="panel">
+      <h1>{{ "Create your account" if register else "Welcome back" }}</h1>
+      <p>{{ "Get started with DocuSense AI." if register else "Sign in to your DocuSense AI account." }}</p>
+      <form id="{{ 'register' if register else 'login' }}-form" method="post" action="/api/login-register/{{ 'register' if register else 'login' }}">
+        <label for="email">Email address</label>
+        <div class="field">
+          <i class="bx bx-envelope"></i>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="username">
+        </div>
+        {{ password('password', 'Password', 'At least 6 characters' if register else 'Enter your password') }}
+        {% if register %}{{ password('confirm-password', 'Confirm password', 'Re-enter your password') }}{% endif %}
+        <div role="alert"></div>
+        <button type="submit" class="primary"><span>{{ action }}</span><i class="bx bx-right-arrow-alt"></i></button>
+      </form>
+      <footer>
+        {% if register %}Already have an account? <a href="/login">Sign in</a>
+        {% else %}Don’t have an account? <a href="/register">Create an account</a>{% endif %}
+      </footer>
+    </div>
+  </section>
+</main>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/waves.js"></script>
+{% endblock %}
