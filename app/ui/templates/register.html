@@ -5,57 +5,77 @@
 
 
 
-<html lang="en" class="light-style layout-wide  customizer-hide" dir="ltr" data-theme="theme-default" data-assets-path="../../static/assets/" data-template="vertical-menu-template">
+<html lang="en" class="light-style layout-wide customizer-hide" dir="ltr" data-theme="theme-default" data-assets-path="/static/assets/" data-template="vertical-menu-template">
 
-  
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
 
-    <title>DocuSense AI</title>
+    <title>Create Account — DocuSense AI</title>
+    <meta name="description" content="Create your DocuSense AI account to upload PDFs and search or chat with your documents." />
 
-    
-    <meta name="description" content="Most Powerful &amp; Comprehensive Bootstrap 5 Admin Dashboard built for developers!" />
-    <meta name="keywords" content="dashboard, bootstrap 5 dashboard, bootstrap 5 design, bootstrap 5">
-    <!-- Canonical SEO -->
-    <link rel="canonical" href="https://themeselection.com/item/sneat-dashboard-pro-bootstrap/">
-    
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="/static/favicon.ico" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com/">
     <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
 
     <!-- Icons -->
-    <link rel="stylesheet" href="../../static/assets/vendor/fonts/boxicons.css" />
-    <link rel="stylesheet" href="../../static/assets/vendor/fonts/fontawesome.css" />
-    <link rel="stylesheet" href="../../static/assets/vendor/fonts/flag-icons.css" />
+    <link rel="stylesheet" href="/static/assets/vendor/fonts/boxicons.css" />
+    <link rel="stylesheet" href="/static/assets/vendor/fonts/fontawesome.css" />
 
     <!-- Core CSS -->
-    <link rel="stylesheet" href="../../static/assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
-    <link rel="stylesheet" href="../../static/assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css" />
-    <link rel="stylesheet" href="../../static/assets/css/demo.css" />
-    
-    <!-- Vendors CSS -->
-    <link rel="stylesheet" href="../../static/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
-    <link rel="stylesheet" href="../../static/assets/vendor/libs/typeahead-js/typeahead.css" /> 
-    <!-- Vendor -->
-    <link rel="stylesheet" href="../../static/assets/vendor/libs/%40form-validation/form-validation.css" />
-    <link rel="stylesheet" href="../../static/assets/vendor/libs/sweetalert2/sweetalert2.css" />
+    <link rel="stylesheet" href="/static/assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
+    <link rel="stylesheet" href="/static/assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css" />
+    <link rel="stylesheet" href="/static/assets/css/demo.css" />
 
+    <!-- Vendors CSS -->
+    <link rel="stylesheet" href="/static/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
+    <link rel="stylesheet" href="/static/assets/vendor/libs/%40form-validation/form-validation.css" />
+    <link rel="stylesheet" href="/static/assets/vendor/libs/sweetalert2/sweetalert2.css" />
 
     <!-- Page CSS -->
-    <!-- Page -->
-<link rel="stylesheet" href="../../static/assets/vendor/css/pages/page-auth.css">
+    <link rel="stylesheet" href="/static/assets/vendor/css/pages/page-auth.css">
+
+    <style>
+      body {
+        background: radial-gradient(circle at 15% 20%, rgba(105, 108, 255, 0.12), transparent 45%),
+                    radial-gradient(circle at 85% 80%, rgba(3, 195, 236, 0.10), transparent 45%),
+                    #f5f5f9;
+      }
+      .auth-card {
+        border: 1px solid rgba(67, 89, 113, 0.08);
+        border-radius: 1rem;
+        box-shadow: 0 12px 36px rgba(67, 89, 113, 0.10);
+      }
+      .auth-brand-logo {
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 0.875rem;
+        background: rgba(105, 108, 255, 0.08);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.45rem;
+      }
+      .auth-brand-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .btn-auth {
+        padding: 0.65rem 1rem;
+        font-weight: 600;
+        border-radius: 0.5rem;
+      }
+    </style>
 
     <!-- Helpers -->
-    <script src="../../static/assets/vendor/js/helpers.js"></script>
-    
-    <script src="../../static/assets/vendor/js/template-customizer.js"></script>
-    <script src="../../static/assets/js/config.js"></script>
-    
+    <script src="/static/assets/vendor/js/helpers.js"></script>
+    <script src="/static/assets/vendor/js/template-customizer.js"></script>
+    <script src="/static/assets/js/config.js"></script>
 </head>
 
 <body>
@@ -63,58 +83,57 @@
 <div class="container-xxl">
   <div class="authentication-wrapper authentication-basic container-p-y">
     <div class="authentication-inner">
-      <!-- Register -->
-      <div class="card">
-        <div class="card-body">
+      <div class="card auth-card">
+        <div class="card-body p-4 p-sm-5">
           <!-- Logo -->
-          <div class="app-brand justify-content-center">
-            <a href="/" class="app-brand-link gap-2">
-              <span class="app-brand-logo demo">
-
-                <img src="../../static/images/ai_image.png" style="width: 4rem; height: 4rem; "></span>
-
-</span>
-              <span class="app-brand-text demo text-body fw-bold"></span>
+          <div class="app-brand justify-content-center mb-3">
+            <a href="/" class="app-brand-link gap-2 text-decoration-none">
+              <span class="auth-brand-logo">
+                <img src="/static/images/ai_image.png" alt="DocuSense AI" />
+              </span>
+              <span class="app-brand-text demo text-body fw-bold fs-4">DocuSense AI</span>
             </a>
           </div>
           <!-- /Logo -->
-          <h4 class="mb-3">Welcome to DocuSense AI 👋</h4>
+          <h4 class="mb-1 text-center fw-semibold">Create your account</h4>
+          <p class="mb-4 text-center text-muted small">Start indexing and chatting with your PDFs in seconds</p>
 
           <form id="register-form" class="mb-3">
             <div class="mb-3">
               <label for="email" class="form-label">Email</label>
-              <input type="text" class="form-control" id="email" name="email-username" placeholder="Enter your email" autofocus>
+              <input type="email" class="form-control" id="email" name="email-username" placeholder="you@example.com" autofocus>
             </div>
             <div class="mb-3 form-password-toggle">
               <div class="d-flex justify-content-between">
                 <label class="form-label" for="password">Password</label>
               </div>
               <div class="input-group input-group-merge">
-                <input type="password" id="password" class="form-control" name="password" placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;" aria-describedby="password" />
+                <input type="password" id="password" class="form-control" name="password" placeholder="At least 6 characters" aria-describedby="password" />
                 <span class="input-group-text cursor-pointer"><i class="bx bx-hide"></i></span>
               </div>
             </div>
 
-            <div class="mb-3 form-password-toggle">
+            <div class="mb-4 form-password-toggle">
               <div class="d-flex justify-content-between">
                 <label class="form-label" for="confirm-password">Confirm Password</label>
               </div>
               <div class="input-group input-group-merge">
-                <input type="password" id="confirm-password" class="form-control" name="confirm-password" placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;" aria-describedby="confirm-password" />
+                <input type="password" id="confirm-password" class="form-control" name="confirm-password" placeholder="Re-enter your password" aria-describedby="confirm-password" />
                 <span class="input-group-text cursor-pointer"><i class="bx bx-hide"></i></span>
               </div>
             </div>
-            
+
             <div class="mb-3">
-              <button class="btn btn-primary d-grid w-100" type="submit">Register</button>
+              <button id="register-submit-btn" class="btn btn-primary btn-auth d-grid w-100" type="submit">Create Account</button>
             </div>
           </form>
-          <a href="/login">Already registered? Sign in</a>
 
-          
+          <p class="text-center mb-0 small">
+            <span class="text-muted">Already have an account?</span>
+            <a href="/login" class="fw-medium ms-1">Sign in</a>
+          </p>
         </div>
       </div>
-      <!-- /Register -->
     </div>
   </div>
 </div>
@@ -210,9 +229,12 @@
         formData.append('email', email);
         formData.append('password', password);
 
+        const $btn = $('#register-submit-btn');
+        $btn.prop('disabled', true).text('Creating account...');
+
         // Send AJAX form post
         $.ajax({
-          url: 'api/login-register/register',
+          url: '/api/login-register/register',
           method: 'POST',
           data: formData,
           contentType: false,
@@ -223,11 +245,11 @@
               title: 'Registered!',
               text: response.detail || 'Your account has been created successfully.'
             }).then(() => {
-              
                  window.location.href = '/login';
             });
           },
           error: function (xhr) {
+            $btn.prop('disabled', false).text('Create Account');
             const errorMessage = xhr.responseJSON?.detail || 'Registration failed.';
             Swal.fire({
               icon: 'error',

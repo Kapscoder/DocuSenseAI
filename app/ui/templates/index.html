@@ -47,7 +47,6 @@
     <script src="../../static/assets/js/config.js" asp-append-version="true"></script>
 
     <style>
-
         .moduleCard {
             cursor: pointer;
         }
@@ -64,47 +63,281 @@
             text-transform: uppercase !important;
         }
 
-        #imgIntro {
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-            margin-top: 0rem;
-            max-height: 10rem;
+        /* Full-height chat workspace */
+        .app-chat {
+            height: calc(100vh - 6.75rem);
+            min-height: 520px;
+            border: 1px solid rgba(67, 89, 113, 0.08);
+            border-radius: 0.875rem;
+            box-shadow: 0 8px 28px rgba(67, 89, 113, 0.07);
+        }
+
+        .app-chat > .row,
+        .app-chat .app-chat-history,
+        .app-chat .chat-history-wrapper {
+            height: 100%;
+        }
+
+        .app-chat .chat-history-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-chat .chat-history-body {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            height: auto !important;
+            padding: 1.5rem 1.75rem;
+            background: linear-gradient(180deg, #fafbfe 0%, #f5f6fa 100%);
+        }
+
+        /* Intro / Upload Hero */
+        #intro {
+            max-width: 620px;
+            margin: 1.5rem auto;
+            padding: 2rem 1.75rem;
+            background: #ffffff;
+            border: 1px solid rgba(67, 89, 113, 0.08);
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(67, 89, 113, 0.06);
+        }
+
+        .intro-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            background: rgba(105, 108, 255, 0.1);
+            color: #696cff;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 0.85rem;
         }
 
         #txtIntro {
             text-align: center;
-            margin-top: 0rem;
-            margin-bottom: 0.5rem !important;
-            /* font-family: 'Orbitron', sans-serif !important; */
-            font-size: 1.5rem;
-            font-weight: bold;
+            margin-top: 0;
+            margin-bottom: 0.4rem !important;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #32475c;
+            letter-spacing: -0.02em;
         }
 
         #txtIntroShort {
             text-align: center;
-            margin-top: 0rem;
-            margin-bottom: 2.5rem;
-            /* font-family: 'Orbitron', sans-serif !important; */
-            font-size: 1rem;
-            font-weight: bold;
-            font-style: italic;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            font-size: 0.92rem;
+            font-weight: 400;
+            font-style: normal;
+            color: #697a8d;
         }
 
+        #pdfUploadControl {
+            border: 2px dashed rgba(105, 108, 255, 0.35);
+            border-radius: 0.875rem;
+            background: rgba(105, 108, 255, 0.025);
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+            padding: 1.5rem 1rem;
+        }
+
+        #pdfUploadControl:hover,
+        #pdfUploadControl.dz-drag-hover {
+            border-color: #696cff;
+            background: rgba(105, 108, 255, 0.06);
+        }
+
+        #pdfUploadControl .dz-message {
+            margin: 1rem 0;
+            font-weight: 500;
+            color: #435971;
+        }
+
+        .intro-features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+        }
+
+        .intro-feature-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.78rem;
+            color: #566a7f;
+            background: #f5f5f9;
+            padding: 0.32rem 0.7rem;
+            border-radius: 0.5rem;
+        }
+
+        /* Sidebar New Chat & Active Item */
         #btnNewChat {
-            background-color: #696cff;
+            background: linear-gradient(135deg, #696cff 0%, #5f61e6 100%);
             color: white;
             margin-bottom: 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(105, 108, 255, 0.28);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        #btnNewChat:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(105, 108, 255, 0.35);
+        }
+
+        #divConvoHistory .menu-sub .menu-item.active > .menu-link {
+            background: rgba(105, 108, 255, 0.12);
+            color: #696cff;
+            font-weight: 600;
+            border-radius: 0.375rem;
+        }
+
+        /* Navbar Doc Pill */
+        .doc-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: #f5f5f9;
+            border: 1px solid rgba(67, 89, 113, 0.1);
+            border-radius: 999px;
+            padding: 0.32rem 0.85rem;
+            font-size: 0.82rem;
+            color: #435971;
+            max-width: 340px;
+        }
+
+        .mode-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(105, 108, 255, 0.1);
+            color: #696cff;
+        }
+
+        /* Chat Bubbles & Markdown */
+        .chat-history .chat-message .chat-message-text {
+            border-radius: 0.75rem;
+            padding: 0.85rem 1.05rem;
+            line-height: 1.55;
+            font-size: 0.935rem;
+        }
+
+        .chat-history .chat-message:not(.chat-message-right) .chat-message-text {
+            background: #ffffff;
+            border: 1px solid rgba(67, 89, 113, 0.08);
+            box-shadow: 0 2px 10px rgba(67, 89, 113, 0.05);
+            color: #32475c;
+        }
+
+        .chat-message-text p:last-child,
+        .chat-message-text ul:last-child,
+        .chat-message-text ol:last-child,
+        .chat-message-text pre:last-child {
+            margin-bottom: 0;
+        }
+
+        .chat-message-text pre {
+            background: #1e222a;
+            color: #e6edf3;
+            padding: 0.75rem 0.9rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            font-size: 0.84rem;
+            margin: 0.6rem 0;
+        }
+
+        .chat-message-text code {
+            font-size: 0.86em;
+            padding: 0.12rem 0.35rem;
+            border-radius: 0.25rem;
+            background: rgba(67, 89, 113, 0.08);
+        }
+
+        .chat-message-text pre code {
+            padding: 0;
+            background: transparent;
+        }
+
+        .chat-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .btn-copy-msg {
+            border: none;
+            background: transparent;
+            color: #8592a3;
+            padding: 0.1rem 0.35rem;
+            font-size: 0.75rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn-copy-msg:hover {
+            color: #696cff;
+            background: rgba(105, 108, 255, 0.08);
+        }
+
+        /* Quick Prompt Chips */
+        .quick-prompts-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            padding: 0.55rem 1.25rem 0;
+            background: #ffffff;
+            border-top: 1px solid rgba(67, 89, 113, 0.06);
+        }
+
+        .quick-prompt-chip {
+            border: 1px solid rgba(105, 108, 255, 0.25);
+            background: rgba(105, 108, 255, 0.05);
+            color: #5f61e6;
+            font-size: 0.78rem;
+            font-weight: 500;
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .quick-prompt-chip:hover {
+            background: #696cff;
+            color: #ffffff;
+            border-color: #696cff;
+        }
+
+        /* Composer Footer */
+        .chat-history-footer {
+            background: #ffffff;
+            border-top: 1px solid rgba(67, 89, 113, 0.08);
+            padding: 0.75rem 1.25rem !important;
+        }
+
+        #txtInput {
+            resize: none;
+            max-height: 140px;
+            overflow-y: auto;
         }
 
         .sageDiv {
             display: none;
         }
 
-            .sageDiv img {
-                width: 100%;
-                height: 100%;
-            }
+        .sageDiv img {
+            width: 100%;
+            height: 100%;
+        }
 
         .chatNav {
             position: relative;
@@ -117,8 +350,13 @@
                 width: 40px;
                 left: 45%;
             }
+            .doc-status-pill {
+                display: none;
+            }
+            .app-chat {
+                height: calc(100vh - 5.5rem);
+            }
         }
-
     </style>
     <script>
         const defaultUserImage = '/static/assets/img/login-vector.png'
@@ -211,6 +449,16 @@
 
 
                     <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="doc-status-pill" id="activeDocPill" title="Current document">
+                                <i class="bx bxs-file-pdf text-danger fs-5"></i>
+                                <span class="text-truncate" id="activeDocName">No document loaded</span>
+                            </span>
+                            <span class="mode-pill">
+                                <i class="bx bx-bolt-circle"></i>
+                                <span>{{ mode }} Mode</span>
+                            </span>
+                        </div>
                         <div class="sageDiv">
                             <img src="../static/images/ai_image.png" />
                         </div>
@@ -271,19 +519,33 @@
                                     <div class="chat-history-wrapper">
                                         <div class="chat-history-body">
                                             <div id="intro">
-                                                <p id="txtIntro">DocuSense AI</p>
+                                                <div class="text-center">
+                                                    <span class="intro-badge">
+                                                        <i class="bx bx-sparkles"></i>
+                                                        <span>{{ mode }} Search</span>
+                                                    </span>
+                                                </div>
+                                                <p id="txtIntro">Chat with any PDF</p>
                                                 <p id="txtIntroShort">{{ notice }}</p>
-                                                <form action="#" class="dropzone needsclick mt-4" id="pdfUploadControl">
+                                                <form action="#" class="dropzone needsclick mt-3" id="pdfUploadControl">
                                                     <div class="dz-message needsclick">
-                                                        Drop files here or click to upload
-                                                        <span class="note needsclick">(Max file size 10 MB)</span>
+                                                        <i class="bx bxs-cloud-upload d-block fs-1 text-primary mb-2"></i>
+                                                        Drop your PDF here or click to browse
+                                                        <span class="note needsclick">PDF files up to 10 MB</span>
                                                     </div>
                                                     <div class="fallback">
-                                                        <input name="file" type="file" />
+                                                        <input name="file" type="file" accept=".pdf" />
                                                     </div>
                                                 </form>
-                                                <div style="text-align: center; margin-top: 1rem;">
-                                                    <button class="btn btn-primary" type="button" id="btnPDFUpload" disabled onclick="UploadPDF()">Upload and Start Chat</button>
+                                                <div class="text-center mt-3">
+                                                    <button class="btn btn-primary px-4 py-2 fw-semibold" type="button" id="btnPDFUpload" disabled onclick="UploadPDF()">
+                                                        <i class="bx bx-upload me-1"></i> Upload and Start Chat
+                                                    </button>
+                                                </div>
+                                                <div class="intro-features">
+                                                    <span class="intro-feature-chip"><i class="bx bx-search-alt text-primary"></i> Semantic PDF indexing</span>
+                                                    <span class="intro-feature-chip"><i class="bx bx-history text-primary"></i> Saved chat history</span>
+                                                    <span class="intro-feature-chip"><i class="bx bx-shield-quarter text-primary"></i> Private workspace</span>
                                                 </div>
                                             </div>
                                             <div class="row" style="display:none">
@@ -308,6 +570,12 @@
                                                 </div>
                                             </div>
 
+                                        </div>
+                                        <!-- Quick starter prompts -->
+                                        <div class="quick-prompts-bar" id="quickPrompts" style="display: none;">
+                                            <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('Summarize this document in key bullet points.')">Summarize document</button>
+                                            <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('What are the main topics and takeaways?')">Key takeaways</button>
+                                            <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('List any important dates, numbers, or action items.')">Important details</button>
                                         </div>
                                         <!-- Chat message form -->
                                         <div class="chat-history-footer">
@@ -353,16 +621,18 @@
             <div class="d-flex overflow-hidden">
                 <div class="user-avatar flex-shrink-0 me-3">
                     <div class="avatar avatar-sm">
-                        <img src="../static/images/ai_image.png" alt="KEC GPT" class="rounded-circle">
+                        <img src="../static/images/ai_image.png" alt="DocuSense AI" class="rounded-circle">
                     </div>
                 </div>
                 <div class="chat-message-wrapper flex-grow-1">
                     <div class="chat-message-text" id="{messageId}">
                         {message}
                     </div>
-                    <div class="text-muted mt-1">
+                    <div class="chat-meta-row text-muted mt-1">
                         <small>{time}</small>
-                       
+                        <button type="button" class="btn-copy-msg" onclick="copyBotMessage(this)" title="Copy response">
+                            <i class="bx bx-copy me-1"></i>Copy
+                        </button>
                     </div>
                 </div>
             </div>
@@ -533,6 +803,8 @@
                 processData: false,
                 success: function (response) {
                     sid = response["src_id"];
+                    const uploadedName = filesToUpload[0]?.name || "Uploaded PDF";
+                    $('#activeDocName').text(uploadedName);
                     window.history.replaceState(null, "", "/index?sid=" + sid);
                     loadOldFiles();
                     Swal.fire({
@@ -545,9 +817,11 @@
                             $("#intro").hide();
                             $("#chatSection").show();
                             $("#chatSection").closest('.row').show();
+                            $("#quickPrompts").show();
                             document.getElementById('txtInput').disabled = false;
                             document.getElementById('sendButton').disabled = false;
                             appendMessage('bot', 'Document loaded. {{ placeholder }}');
+                            $('#txtInput').focus();
                         }
                     });
                 },
@@ -564,21 +838,52 @@
 
        
 
+        $('#txtInput').on('input', function () {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 140) + 'px';
+        });
+
         $('#txtInput').keydown(function (event) {
-            if (event.keyCode === 13 && !event.shiftKey) {  // Check if Enter is pressed without Shift
+            if (event.keyCode === 13 && !event.shiftKey) {
                 event.preventDefault();
                 SendMessage();
             }
         });
+
+        function useQuickPrompt(promptText) {
+            $('#txtInput').val(promptText).trigger('input');
+            SendMessage();
+        }
+
+        function copyBotMessage(btn) {
+            const $msgText = $(btn).closest('.chat-message-wrapper').find('.chat-message-text');
+            const text = $msgText.text().trim();
+            if (!text || !navigator.clipboard) return;
+            navigator.clipboard.writeText(text).then(() => {
+                const original = $(btn).html();
+                $(btn).html('<i class="bx bx-check me-1"></i>Copied');
+                setTimeout(() => $(btn).html(original), 1500);
+            });
+        }
+
+        function renderMarkdownSafe(text) {
+            const escaped = $('<div>').text(text).html();
+            if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+                return marked.parse(escaped, { breaks: true });
+            }
+            return escaped.replace(/\n/g, '<br>');
+        }
 
         function SendMessage() {
             if (!introHidden) { introHidden = true; $("#intro").hide(); $("#chatSection").show(); $("#chatSection").closest('.row').show(); }
             var message = $('#txtInput').val().trim();
 
             if (message) {
-                appendMessage('user', message)
+                $("#quickPrompts").hide();
+                appendMessage('user', message);
                 showLoader();
-               
+                $('#txtInput').prop('disabled', true);
+                $('#sendButton').prop('disabled', true);
 
                 var formData = new FormData();
                 formData.append("query", message);
@@ -593,43 +898,48 @@
                     "contentType": false,
                     "data": formData,
                     "dataType": "json"
-
                 };
 
                 $.ajax(settings).done(function (response) {
-                var htmlContent = response.content;
-
-                appendMessage('bot', htmlContent)
-                scrollToBottom();
+                    var htmlContent = response.content;
+                    appendMessage('bot', htmlContent);
+                    scrollToBottom();
                 }).fail(function (xhr) {
                     Swal.fire({icon: 'error', title: 'Chat unavailable', text: xhr.responseJSON?.detail || 'Please try again.'});
                 }).always(function () {
                     hideLoader();
+                    $('#txtInput').prop('disabled', false).focus();
+                    $('#sendButton').prop('disabled', false);
                 });
-                
-               
             }
-            $('#txtInput').val('');
+            $('#txtInput').val('').css('height', 'auto');
             prompId = prompId + 1;
         }
 
-       
+
         function appendMessage(type, message, messageId) {
             var template = type == 'user' ? $('#userMsg').html() : $('#botMsg').html();
             var currentTime = new Date();
             var formattedTime = currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 
-            const safe = $('<div>').text(message).html().replace(/\n/g, '<br>');
-            template = template.replace('{message}', () => safe);
+            const rendered = type === 'bot'
+                ? renderMarkdownSafe(message)
+                : $('<div>').text(message).html().replace(/\n/g, '<br>');
+            template = template.replace('{message}', () => rendered);
             template = template.replace('{time}', formattedTime);
             if (type == 'user') {
                 template = template.replace('{userId}', user.UserID);
             } else {
                 template = template.replace('{botImage}', botAvatarUrl);
-                template = template.replace('{messageId}', messageId);
-
+                template = template.replace('{messageId}', messageId || ('bot-msg-' + prompId));
             }
-            $('#chatSection').append(template);
+            const $el = $(template);
+            $('#chatSection').append($el);
+            if (type === 'bot' && typeof hljs !== 'undefined') {
+                $el.find('pre code').each(function (_, block) {
+                    hljs.highlightElement(block);
+                });
+            }
             scrollToBottom();
         }
 
@@ -672,14 +982,23 @@
                     Object.values(sections).forEach(section => section.empty());
                     for (let i = 0; i < files.length; i++) {
                         const file = files[i];
+                        const isActive = sid && String(file.src_id) === String(sid);
                         const newListItem = $('<li class="menu-item"></li>');
+                        if (isActive) {
+                            newListItem.addClass('active');
+                            $('#activeDocName').text(file.file_name);
+                        }
                         const newLink = $(`<a href="javascript:void(0);" onclick="openOldChat('${file.src_id}')" class="menu-link">`);
+                        const fileIcon = $('<i class="menu-icon tf-icons bx bxs-file-pdf text-danger"></i>');
                         const fileName = $('<div class="text-truncate"></div>').text(file.file_name);
-                        newLink.append(fileName);
+                        newLink.append(fileIcon, fileName);
                         newListItem.append(newLink);
 
                         const section = sections[file.file_time_frame] || sections["Older"];
                         section.append(newListItem);
+                        if (isActive) {
+                            section.closest('.menu-item').addClass('open');
+                        }
                     }
                 },
                 error: function (err) {
