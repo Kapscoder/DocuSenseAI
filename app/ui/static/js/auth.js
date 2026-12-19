@@ -46,6 +46,7 @@ form.onsubmit = async event => {
   label.textContent = action;
 };
 
+const pitchBox = document.querySelector('.pitch > div');
 const title = document.querySelector('.pitch h2');
 const description = document.querySelector('.pitch p');
 const slides = [
@@ -54,10 +55,22 @@ const slides = [
   ['Pick up where<br><span>you left off.</span>', 'Reopen a document to revisit your questions and continue your research.']
 ];
 const controls = document.querySelectorAll('.slides button');
+let activeSlide = 0;
+
+function showSlide(index) {
+  activeSlide = index;
+  controls.forEach(control => control.ariaPressed = String(control === controls[index]));
+  pitchBox.classList.remove('animating');
+  void pitchBox.offsetWidth;
+  title.innerHTML = slides[index][0];
+  description.textContent = slides[index][1];
+  pitchBox.classList.add('animating');
+}
+
+let slideTimer = setInterval(() => showSlide((activeSlide + 1) % slides.length), 6000);
 controls.forEach((button, index) => {
   button.onclick = () => {
-    controls.forEach(control => control.ariaPressed = String(control === button));
-    title.innerHTML = slides[index][0];
-    description.textContent = slides[index][1];
+    clearInterval(slideTimer);
+    showSlide(index);
   };
 });
