@@ -1,3 +1,4 @@
+import heapq
 import json
 import re
 from collections import Counter
@@ -9,6 +10,10 @@ from langchain_core.embeddings import Embeddings
 from app.config import DATA, SEARCH_MODE
 
 VECTOR_DB = DATA / "vectorDB"
+_WORD_RE = re.compile(r"\w+")
+_STOP_WORDS = frozenset(
+    "what when why who how where is are was were the a an of in for to this and does did it".split()
+)
 
 
 class PDFEmbeddings(Embeddings):
@@ -30,6 +35,12 @@ def embedding():
     return PDFEmbeddings()
 
 
+@lru_cache
+def _text_splitter():
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    return RecursiveCharacterTextSplitter(chunk_size=1600, chunk_overlap=60)
+
+
 def index_pdf(content, directory):
     if not content.startswith(b"%PDF-"):
         raise HTTPException(400, "Select a valid PDF.")
@@ -42,8 +53,7 @@ def index_pdf(content, directory):
         raise HTTPException(400, "Unable to read this PDF.")
     if not any(pages):
         raise HTTPException(400, "This PDF has no selectable text. Run OCR first.")
-    from langchain_text_splitters import RecursiveCharacterTextSplitter
-    splitter = RecursiveCharacterTextSplitter(chunk_size=1600, chunk_overlap=60)
+    splitter = _text_splitter()
     chunks = [{"page": n, "text": part} for n, page in enumerate(pages, 1)
               for part in splitter.split_text(page)]
     (directory / "chunks.json").write_text(json.dumps(chunks), encoding="utf8")
@@ -58,12 +68,16 @@ def local_search(directory, query):
     if not path.is_file():
         raise HTTPException(409, "Re-upload this PDF to use local search.")
     chunks = json.loads(path.read_text(encoding="utf8"))
-    stop = set("what when why who how where is are was were the a an of in for to this and does did it".split())
-    terms = set(re.findall(r"\w+", query.casefold())) - stop
+    terms = set(_WORD_RE.findall(query.casefold())) - _STOP_WORDS
+    if not terms:
+        return "Local search found no matching text. Try a keyword from the PDF."
+
     def score(chunk):
-        counts = Counter(re.findall(r"\w+", chunk["text"].casefold()))
+        counts = Counter(_WORD_RE.findall(chunk["text"].casefold()))
         return sum(min(counts[t], 3) for t in terms)
-    matches = sorted((c for c in chunks if score(c)), key=score, reverse=True)[:3]
+
+    scored = ((s, -idx, c) for idx, c in enumerate(chunks) if (s := score(c)) > 0)
+    matches = [c for _, _, c in heapq.nlargest(3, scored)]
     if not matches:
         return "Local search found no matching text. Try a keyword from the PDF."
     return "Local search • PDF excerpts\n\n" + "\n\n".join(

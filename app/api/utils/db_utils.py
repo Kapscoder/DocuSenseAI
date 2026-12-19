@@ -37,18 +37,34 @@ def save_file_details_in_db(user_id, src_id, file_name):
             dict(name=file_name, user=user_id, time=datetime.now(), src=src_id))
 
 
+_TIME_FRAME_GROUPS = (
+    (0, "Today"),
+    (1, "Yesterday"),
+    (7, "Previous 7 Days"),
+    (30, "Previous 30 Days"),
+)
+
+
 def get_file_history_by_user_id(user_id):
+    today = date.today()
     with engine.connect() as conn:
         rows = conn.execute(text("""SELECT file_name, src_id, uploaded_on FROM file_uploads
             WHERE uploaded_by=:user ORDER BY uploaded_on DESC"""), dict(user=user_id))
         files = []
         for name, src, timestamp in rows:
-            age = (date.today() - datetime.fromisoformat(str(timestamp)).date()).days
-            group = next((label for days, label in [
-                (0, "Today"), (1, "Yesterday"), (7, "Previous 7 Days"), (30, "Previous 30 Days")
-            ] if age <= days), "Older")
+            ts_date = timestamp.date() if isinstance(timestamp, datetime) else datetime.fromisoformat(str(timestamp)).date()
+            age = (today - ts_date).days
+            group = next((label for days, label in _TIME_FRAME_GROUPS if age <= days), "Older")
             files.append(dict(user_id=user_id, file_name=name, src_id=str(src), file_time_frame=group))
         return files
+
+
+def verify_document_owner(src_id, user_id):
+    with engine.connect() as conn:
+        exists = conn.execute(text("""SELECT 1 FROM file_uploads
+            WHERE src_id=:src AND uploaded_by=:user"""), dict(src=src_id, user=user_id)).first()
+        if exists is None:
+            raise HTTPException(404, "Document not found")
 
 
 def get_chat_history(src_id, user_id):

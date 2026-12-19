@@ -35,33 +35,39 @@ async function loadLibrary() {
   if (sid) start.hidden = true;
   try {
     const files = await request('file-handler/get-user-old-files', new FormData());
-    nav.textContent = files.length ? '' : 'Your uploaded PDFs will appear here.';
+    const fragment = document.createDocumentFragment();
     let group;
     for (const file of files) {
       if (group !== file.file_time_frame) {
         group = file.file_time_frame;
         const heading = document.createElement('h2');
         heading.textContent = group;
-        nav.append(heading);
+        fragment.append(heading);
       }
       const link = document.createElement('a');
       link.href = '/index?sid=' + encodeURIComponent(file.src_id);
       link.innerHTML = '<i class="bx bx-file"></i><span></span>';
       link.lastChild.textContent = link.title = file.file_name;
-      nav.append(link);
+      fragment.append(link);
       if (file.src_id === sid) {
         link.setAttribute('aria-current', 'page');
         find('#filename').textContent = file.file_name;
       }
     }
+    if (files.length) nav.replaceChildren(fragment);
+    else nav.textContent = 'Your uploaded PDFs will appear here.';
     if (!sid) return;
     if (!nav.querySelector('[aria-current]')) throw new Error('Document not found.');
     conversation.hidden = false;
     input.disabled = true;
     statusLine.textContent = 'Loading conversation…';
     const history = await request('chat-handler/get-chat-history/' + encodeURIComponent(sid));
-    history.messages.forEach(showMessage);
-    if (!history.messages.length) {
+    if (history.messages.length) {
+      const msgFragment = document.createDocumentFragment();
+      history.messages.forEach(msg => msgFragment.append(buildMessage(msg)));
+      messages.append(msgFragment);
+      messages.scrollTop = messages.scrollHeight;
+    } else {
       messages.textContent = find('#prompts') ? 'Your PDF is ready. Ask a question below.' : 'Your PDF is ready. Enter keywords below to find matching passages.';
     }
     statusLine.textContent = '';
@@ -111,18 +117,22 @@ async function upload(files) {
   }
 }
 
-function showMessage({role, content}) {
+const _mdRenderer = window.marked ? (() => {
+  const renderer = new marked.Renderer();
+  // Keep generated links and images inert.
+  renderer.link = renderer.image = (token, title, text) => text ?? token.text ?? '';
+  return renderer;
+})() : null;
+
+function buildMessage({role, content}) {
   const item = document.createElement('article');
   item.className = role;
   const body = document.createElement('div');
   body.textContent = content;
   item.append(body);
   if (role === 'ai') {
-    if (window.marked) {
-      const renderer = new marked.Renderer();
-      // Keep generated links and images inert.
-      renderer.link = renderer.image = (token, title, text) => text ?? token.text ?? '';
-      body.innerHTML = marked.parse(body.innerHTML, {renderer, breaks:true});
+    if (_mdRenderer) {
+      body.innerHTML = marked.parse(body.innerHTML, {renderer: _mdRenderer, breaks: true});
     }
     const copy = document.createElement('button');
     copy.innerHTML = '<i class="bx bx-copy"></i> Copy';
@@ -136,7 +146,11 @@ function showMessage({role, content}) {
     };
     item.append(copy);
   }
-  messages.append(item);
+  return item;
+}
+
+function showMessage(msg) {
+  messages.append(buildMessage(msg));
   messages.scrollTop = messages.scrollHeight;
 }
 
