@@ -37,7 +37,7 @@ async function loadLibrary() {
     const files = await request('file-handler/get-user-old-files', new FormData());
     const fragment = document.createDocumentFragment();
     let group;
-    for (const file of files) {
+    files.forEach((file, index) => {
       if (group !== file.file_time_frame) {
         group = file.file_time_frame;
         const heading = document.createElement('h2');
@@ -46,6 +46,7 @@ async function loadLibrary() {
       }
       const link = document.createElement('a');
       link.href = '/index?sid=' + encodeURIComponent(file.src_id);
+      link.style.setProperty('--i', String(Math.min(index, 10)));
       link.innerHTML = '<i class="bx bx-file"></i><span></span>';
       link.lastChild.textContent = link.title = file.file_name;
       fragment.append(link);
@@ -53,7 +54,7 @@ async function loadLibrary() {
         link.setAttribute('aria-current', 'page');
         find('#filename').textContent = file.file_name;
       }
-    }
+    });
     if (files.length) nav.replaceChildren(fragment);
     else nav.textContent = 'Your uploaded PDFs will appear here.';
     if (!sid) return;
@@ -107,11 +108,13 @@ async function upload(files) {
   error.textContent = '';
   browse.disabled = true;
   browse.textContent = 'Processing PDF…';
+  drop.classList.add('uploading');
   try {
     const result = await request('file-handler/upload-file', data);
     location.assign('/index?sid=' + encodeURIComponent(result.src_id));
   } catch (err) {
     error.textContent = err.message;
+    drop.classList.remove('uploading');
     browse.disabled = false;
     browse.textContent = 'Choose PDF';
   }
@@ -171,6 +174,16 @@ input.onkeydown = event => {
     input.form.requestSubmit();
   }
 };
+function showThinking() {
+  const bubble = document.createElement('article');
+  bubble.className = 'ai thinking';
+  bubble.setAttribute('aria-hidden', 'true');
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  messages.append(bubble);
+  messages.scrollTop = messages.scrollHeight;
+  return bubble;
+}
+
 input.form.onsubmit = async event => {
   event.preventDefault();
   const query = input.value.trim();
@@ -181,11 +194,14 @@ input.form.onsubmit = async event => {
   input.oninput();
   input.disabled = find('form button').disabled = true;
   statusLine.textContent = 'Searching your PDF…';
+  const thinking = showThinking();
   try {
     const answer = await request('chat-handler/chat', new URLSearchParams({query, src_id:sid}));
+    thinking.remove();
     showMessage({role:'ai', content:answer.content});
     statusLine.textContent = '';
   } catch (err) {
+    thinking.remove();
     messages.lastElementChild.remove();
     input.value = query;
     input.oninput();

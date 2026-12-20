@@ -1,19 +1,21 @@
-// Draw the cover at display resolution, only when the panel changes size.
+// Draw and gently animate the cover waves, pausing when hidden or reduced-motion is enabled.
 const canvas = document.querySelector('.cover canvas');
 const ctx = canvas.getContext('2d');
-new ResizeObserver(() => {
-  const {width, height} = canvas.getBoundingClientRect();
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let width = 0, height = 0, scale = 1, rafId = 0, phase = 0;
+
+function drawFrame(tPhase) {
   if (!width || !height) return;
-  const scale = Math.min(devicePixelRatio, 2);
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.scale(width * scale / 800, height * scale / 600);
   ctx.globalCompositeOperation = 'lighter';
 
   function wave(t, s, layer) {
+    const drift = tPhase * (layer ? 0.55 : 0.8);
     return layer
-      ? 362 + 131*s - (91 + 55*s)*Math.sin(6*t - 3*s + 1.25) - 195*t*t
-      : 328 + 205*s + (100 + 30*s)*Math.sin(5.7*t + 3*s - 1.1) - 220*t*t;
+      ? 362 + 131*s - (91 + 55*s)*Math.sin(6*t - 3*s + 1.25 + drift) - 195*t*t
+      : 328 + 205*s + (100 + 30*s)*Math.sin(5.7*t + 3*s - 1.1 - drift) - 220*t*t;
   }
   for (let layer = 0; layer < 2; layer++) {
     for (let row = 0; row <= 96; row++) {
@@ -40,4 +42,32 @@ new ResizeObserver(() => {
     ctx.arc(x,y,r,0,2*Math.PI);
     ctx.fill();
   }
+}
+
+function tick() {
+  if (document.hidden || reducedMotion) {
+    rafId = 0;
+    return;
+  }
+  phase += 0.012;
+  drawFrame(phase);
+  rafId = requestAnimationFrame(tick);
+}
+
+new ResizeObserver(() => {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  width = rect.width;
+  height = rect.height;
+  scale = Math.min(devicePixelRatio, 2);
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  drawFrame(phase);
+  if (!reducedMotion && !rafId) rafId = requestAnimationFrame(tick);
 }).observe(canvas);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !reducedMotion && !rafId && width && height) {
+    rafId = requestAnimationFrame(tick);
+  }
+});
