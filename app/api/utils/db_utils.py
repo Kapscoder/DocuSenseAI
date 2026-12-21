@@ -87,6 +87,6 @@ def append_chat(src_id, user_id, query, answer):
             WHERE src_id=:src AND uploaded_by=:user""" + lock), params).scalar_one() or []
         if isinstance(history, str):
             history = json.loads(history)
-        history.extend([dict(role="user", content=query), dict(role="ai", content=answer)])
+        history.extend([dict(role="user", content=query), dict(role="ai", **answer)])
         conn.execute(text("""UPDATE file_uploads SET chat_history=:history
             WHERE src_id=:src AND uploaded_by=:user"""), dict(**params, history=json.dumps(history)))

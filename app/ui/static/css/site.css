@@ -179,6 +179,11 @@ article button {
 }
 article button:hover {background:#eef3ff;color:var(--blue)}
 article .bx {font-size:16px}
+article .citation,#source button {background:#eef3ff;color:var(--blue);border:0;border-radius:8px;padding:6px 10px;margin-right:6px;cursor:pointer}
+#source {width:min(640px,92vw);border:0;border-radius:16px;padding:22px;color:inherit;margin:auto}
+#source::backdrop {background:#101c3866}
+#source form {display:flex;align-items:center;justify-content:space-between}
+#source section {margin-top:16px;max-height:65vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .compose {width:min(90%,800px);margin:0 auto 24px}
 .compose form {
   display:flex;align-items:end;gap:10px;background:white;border:1px solid var(--line);

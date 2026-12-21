@@ -29,7 +29,7 @@ def index(request: Request):
         return RedirectResponse("/")
     placeholder = "Search PDF text locally..." if SEARCH_MODE == "local" else "Ask about your PDF..."
     notice = ("Local search returns matching passages from your PDF. AI answers are off."
-              if SEARCH_MODE == "local" else "Questions and relevant PDF passages are sent to Groq.")
+              if SEARCH_MODE == "local" else "Questions, recent chat and relevant PDF passages are sent to Groq.")
     return templates.get_template("index.html").render(
         placeholder=placeholder, notice=notice, user_id=user_id, mode=SEARCH_MODE.title()
     )

@@ -1,5 +1,6 @@
 import heapq
 import json
+import math
 import re
 from collections import Counter
 from functools import lru_cache
@@ -12,7 +13,8 @@ from app.config import DATA, SEARCH_MODE
 VECTOR_DB = DATA / "vectorDB"
 _WORD_RE = re.compile(r"\w+")
 _STOP_WORDS = frozenset(
-    "what when why who how where is are was were the a an of in for to this and does did it".split()
+    "what when why who how where is are was were the a an of in for to this and does did it "
+    "about that its they their those them these do can you me tell more explain".split()
 )
 
 
@@ -59,26 +61,56 @@ def index_pdf(content, directory):
     (directory / "chunks.json").write_text(json.dumps(chunks), encoding="utf8")
     if SEARCH_MODE == "semantic":
         from langchain_community.vectorstores import FAISS
-        store = FAISS.from_texts([c["text"] for c in chunks], embedding())
+        store = FAISS.from_texts([c["text"] for c in chunks], embedding(),
+                                 metadatas=[{"page": c["page"]} for c in chunks])
         store.save_local(str(directory))
 
 
-def local_search(directory, query):
+def read_chunks(directory):
     path = directory / "chunks.json"
     if not path.is_file():
         raise HTTPException(409, "Re-upload this PDF to use local search.")
-    chunks = json.loads(path.read_text(encoding="utf8"))
-    terms = set(_WORD_RE.findall(query.casefold())) - _STOP_WORDS
-    if not terms:
-        return "Local search found no matching text. Try a keyword from the PDF."
+    return json.loads(path.read_text(encoding="utf8"))
 
-    def score(chunk):
-        counts = Counter(_WORD_RE.findall(chunk["text"].casefold()))
-        return sum(min(counts[t], 3) for t in terms)
 
-    scored = ((s, -idx, c) for idx, c in enumerate(chunks) if (s := score(c)) > 0)
-    matches = [c for _, _, c in heapq.nlargest(3, scored)]
+def keywords(text):
+    return set(_WORD_RE.findall(text.casefold())) - _STOP_WORDS
+
+
+def ranked_chunks(chunks, query, topic="", limit=3):
+    """Rank with BM25, using the previous topic only to refine current matches."""
+    terms = keywords(query) or keywords(topic)
+    extra = keywords(topic) - terms
+    if not terms or not chunks:
+        return []
+    frequencies = Counter()
+    candidates = []
+    total = 0
+    for i, chunk in enumerate(chunks):
+        words = _WORD_RE.findall(chunk["text"].casefold())
+        total += len(words)
+        counts = Counter(w for w in words if w in terms or w in extra)
+        frequencies.update(counts.keys())
+        if not terms.isdisjoint(counts):
+            candidates.append((i, len(words), counts))
+
+    n = len(chunks)
+    weights = {word: math.log((n + 1) / (df + .5)) for word, df in frequencies.items()}
+
+    def score(candidate):
+        i, length, counts = candidate
+        norm = 1.2 * (.25 + .75 * length * n / total)
+        relevance = sum(weights[w] * 2.2 * count / (count + norm)
+                        * (.6 if w in extra else 1) for w, count in counts.items())
+        return relevance, -i
+
+    return [chunks[i] for i, _, _ in heapq.nlargest(limit, candidates, key=score)]
+
+
+def local_search(directory, query, topic=""):
+    matches = ranked_chunks(read_chunks(directory), query, topic)
     if not matches:
-        return "Local search found no matching text. Try a keyword from the PDF."
-    return "Local search • PDF excerpts\n\n" + "\n\n".join(
+        return {"content": "Local search found no matching text. Try a keyword from the PDF.", "pages": []}
+    content = "Local search • PDF excerpts\n\n" + "\n\n".join(
         f"Page {c['page']}\n{c['text']}" for c in matches)
+    return {"content": content, "pages": list(dict.fromkeys(c["page"] for c in matches))}

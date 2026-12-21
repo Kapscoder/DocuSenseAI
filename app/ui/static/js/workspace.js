@@ -127,7 +127,23 @@ const _mdRenderer = window.marked ? (() => {
   return renderer;
 })() : null;
 
-function buildMessage({role, content}) {
+async function openSource(page) {
+  const dialog = find('#source');
+  const body = dialog.querySelector('section');
+  find('#source-title').textContent = 'Page ' + page + ' · Extracted text';
+  body.textContent = 'Loading…';
+  dialog.showModal();
+  const current = Symbol();
+  dialog.current = current;
+  try {
+    const result = await request('chat-handler/source/' + encodeURIComponent(sid) + '/' + page);
+    if (dialog.current === current) body.textContent = result.passages.join('\n\n');
+  } catch (err) {
+    if (dialog.current === current) body.textContent = err.message;
+  }
+}
+
+function buildMessage({role, content, pages = []}) {
   const item = document.createElement('article');
   item.className = role;
   const body = document.createElement('div');
@@ -136,6 +152,14 @@ function buildMessage({role, content}) {
   if (role === 'ai') {
     if (_mdRenderer) {
       body.innerHTML = marked.parse(body.innerHTML, {renderer: _mdRenderer, breaks: true});
+    }
+    for (const page of pages) {
+      const button = document.createElement('button');
+      button.className = 'citation';
+      button.textContent = 'Page ' + page;
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.onclick = () => openSource(page);
+      item.append(button);
     }
     const copy = document.createElement('button');
     copy.innerHTML = '<i class="bx bx-copy"></i> Copy';
@@ -192,13 +216,13 @@ input.form.onsubmit = async event => {
   showMessage({role:'user', content:query});
   input.value = '';
   input.oninput();
-  input.disabled = find('form button').disabled = true;
+  input.disabled = input.form.querySelector('button').disabled = true;
   statusLine.textContent = 'Searching your PDF…';
   const thinking = showThinking();
   try {
     const answer = await request('chat-handler/chat', new URLSearchParams({query, src_id:sid}));
     thinking.remove();
-    showMessage({role:'ai', content:answer.content});
+    showMessage({role:'ai', ...answer});
     statusLine.textContent = '';
   } catch (err) {
     thinking.remove();
@@ -207,6 +231,6 @@ input.form.onsubmit = async event => {
     input.oninput();
     statusLine.textContent = err.message;
   }
-  input.disabled = find('form button').disabled = false;
+  input.disabled = input.form.querySelector('button').disabled = false;
   input.focus();
 };

@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 {% set local = mode == "Local" %}
+<dialog id="source" aria-labelledby="source-title">
+  <form method="dialog"><strong id="source-title"></strong><button>Close</button></form>
+  <section aria-live="polite"></section>
+</dialog>
 <div class="workspace">
   <aside id="library">
     {{ brand('/index') }}

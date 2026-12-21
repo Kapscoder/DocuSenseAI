@@ -2,6 +2,8 @@
 
 Register an account, sign in, and upload a text-based PDF up to 10 MB. Local search returns matching passages with page numbers. Select a file in the sidebar to reopen its history.
 
+Local search uses BM25 to rank passages. Try searching for "shipping" and then asking "What is its deadline?" Simple follow-ups use keywords from a recent question in the same document. New answers include page buttons when sources are available. Select a button to read extracted text from that page. Long pages can have overlapping passages. Older saved answers keep their original formatting.
+
 ## Windows setup
 
 Run these commands in PowerShell from the project directory with Python 3.13.
@@ -29,7 +31,9 @@ Create a database and apply schema.sql to a new database using psql or pgAdmin. 
 
 ## Optional AI answers
 
-Set SEARCH_MODE=semantic and supply a valid GROQ_API_KEY and GROQ_MODEL in .env. Restart and upload the document again. The first upload and question require network access to download FastEmbed and FlashRank models. Embeddings and reranking run locally. Questions and retrieved text go to Groq for answer generation. Only use documents you are authorized to share. Local mode sends no questions or passages to Groq.
+Set SEARCH_MODE=semantic and supply a valid GROQ_API_KEY and GROQ_MODEL in .env. Restart and upload the document again if it was indexed in local mode. The first upload and question require network access to download FastEmbed and FlashRank models. The app combines keyword and vector matches and reranks them locally. Groq receives the question, retrieved text and up to six recent messages from the same document (800 characters each). Only use documents and conversations you are authorized to share. Local mode sends no questions or passages to Groq.
+
+AI page buttons correspond to page labels cited by the model and present in the retrieved passages. Check the page text to verify the claim.
 
 ## Verification
 
@@ -38,4 +42,4 @@ Set SEARCH_MODE=semantic and supply a valid GROQ_API_KEY and GROQ_MODEL in .env.
 .\.venv\Scripts\python.exe smoke_test.py
 ```
 
-The smoke test uses a temporary SQLite database and a generated sample PDF. It checks authentication, upload validation, retrieval, saved history and isolation between two accounts. It does not call Groq or PostgreSQL.
+The smoke test uses a temporary SQLite database and a generated sample PDF. It checks authentication, upload validation, ranking, follow-ups, citations, saved history and isolation between two accounts. It simulates vector search, reranking and Groq responses. It does not call Groq or PostgreSQL.

@@ -1,9 +1,34 @@
 """Run from the project root with python smoke_test.py."""
 import os
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pymupdf
 from fastapi.testclient import TestClient
+
+
+def check_semantic(src):
+    from app.api.processor import chat_processor as processor
+    from langchain_core.documents import Document
+
+    (processor.VECTOR_DB / src / "index.faiss").touch()
+    with (patch.object(processor, "SEARCH_MODE", "semantic"),
+          patch.object(processor, "_load_faiss_store") as store,
+          patch.object(processor, "compressor") as ranker,
+          patch.object(processor, "get_llm") as model):
+        store.return_value.similarity_search.return_value = [
+            Document(page_content="The blue orchard contains 42 apple trees.")]
+        ranker.return_value.compress_documents.side_effect = lambda docs, query: docs
+        model.return_value.invoke.return_value.content = "30 days [Page 3] [Page 99]"
+        messages = [{"role": "user", "content": "Explain refunds"},
+                    {"role": "ai", "content": "Refunds are available."}]
+        result = processor.process_message("What is its deadline?", src, messages)
+        prompt = model.return_value.invoke.call_args.args[0]
+        assert "Explain refunds" in store.return_value.similarity_search.call_args.args[0]
+        assert "Refunds are available." in prompt
+        assert "[Page 1]" in prompt and "[Page 3]" in prompt
+        assert result["pages"] == [3] and "[Page 99]" not in result["content"]
+    print("Offline hybrid retrieval, AI memory and citation checks passed")
 
 
 def check(client):
@@ -24,6 +49,9 @@ def check(client):
     assert client.post(files + "upload-file", files={"file": ("bad.pdf", b"bad")}).status_code == 400
     with pymupdf.open() as pdf:
         pdf.new_page().insert_text((72, 72), "The blue orchard contains 42 apple trees.")
+        pdf.new_page().insert_text((72, 72), "Refund status. Refund forms. Refund requests.")
+        pdf.new_page().insert_text((72, 72), "The refund deadline is 30 days.")
+        pdf.new_page().insert_text((72, 72), "The shipping deadline is 14 days.")
         upload = client.post(files + "upload-file", files={"file": ("sample.pdf", pdf.tobytes())})
     assert upload.status_code == 200, upload.text
     src = upload.json()["src_id"]
@@ -31,16 +59,31 @@ def check(client):
     query = dict(query="How many apple trees?", src_id=src)
     answer = client.post(chat + "chat", data=query).json()["content"]
     assert "42 apple trees" in answer and "Page 1" in answer
+    source = chat + "source/" + src
+    assert "30 days" in client.get(source + "/3").json()["passages"][0]
+    assert client.get(source + "/99").status_code == 404
+
+    def ask(question):
+        return client.post(chat + "chat", data=dict(query=question, src_id=src)).json()
+
+    assert ask("refund deadline")["pages"][0] == 3
+    assert ask("shipping")["pages"] == [4]
+    assert ask("What is its deadline?")["pages"][0] == 4
+    assert ask("unrelatedword")["pages"] == []
+    check_semantic(src)
     print("PDF validation, upload and search passed")
     history = chat + "get-chat-history/" + src
     client.get("/logout")
     assert client.get(history).status_code == 401
+    assert client.get(source + "/3").status_code == 401
     assert client.post(auth + "login", data=account).status_code == 200
     assert client.get(history).json()["messages"][1]["content"] == answer
+    assert client.get(history).json()["messages"][3]["pages"][0] == 3
     second = dict(account, email="second@example.org")
     assert client.post(auth + "register", data=second).status_code == 201
     assert client.post(auth + "login", data=second).status_code == 200
     assert client.get(history).status_code == 404
+    assert client.get(source + "/3").status_code == 404
     assert client.post(chat + "chat", data=query).status_code == 404
     assert client.post(files + "get-user-old-files", data={"user_id": 1}).json() == []
     print("History persistence and account isolation passed")
