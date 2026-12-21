@@ -149,7 +149,12 @@ async function loadLibrary() {
 
 
 browse.onclick = () => find('#file').click();
-find('#file').onchange = event => upload(event.target.files);
+find('#file').onchange = event => {
+  // Resetting the picker clears its live FileList. Keep the selection for validation.
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  upload(files);
+};
 drop.ondragover = event => {
   event.preventDefault();
   drop.classList.add('over');
@@ -164,13 +169,20 @@ drop.ondrop = event => {
 async function upload(files) {
   if (browse.disabled || !files.length) return;
   const file = files[0];
-  const data = new FormData();
-  data.append('file', file);
-  find('#file').value = '';
-  if (files.length !== 1 || !/\.pdf$/i.test(file.name) || file.size > 10*1024*1024) {
-    error.textContent = 'Choose one PDF up to 10 MB.';
+  if (files.length !== 1) {
+    error.textContent = 'Upload one PDF at a time.';
     return;
   }
+  if (!/\.pdf$/i.test(file.name)) {
+    error.textContent = 'Choose a file with a .pdf extension.';
+    return;
+  }
+  if (file.size > 10*1024*1024) {
+    error.textContent = 'This PDF exceeds the 10 MB limit.';
+    return;
+  }
+  const data = new FormData();
+  data.append('file', file);
   error.textContent = '';
   browse.disabled = true;
   browse.textContent = 'Uploading…';
