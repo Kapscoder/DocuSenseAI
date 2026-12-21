@@ -39,6 +39,12 @@ _FOLLOW_UP = re.compile(
 
 
 def process_message(query, src_id, messages):
+    for event in message_events(query, src_id, messages):
+        if "answer" in event:
+            return event["answer"]
+
+
+def message_events(query, src_id, messages):
     directory = VECTOR_DB / src_id
     recent = messages[-6:]
     topic = ""
@@ -46,7 +52,8 @@ def process_message(query, src_id, messages):
         topic = next((m["content"][:400] for m in reversed(recent)
                       if m["role"] == "user" and keywords(m["content"])), "")
     if SEARCH_MODE == "local":
-        return local_search(directory, query, topic)
+        yield {"answer": local_search(directory, query, topic)}
+        return
     if not (directory / "index.faiss").exists():
         raise HTTPException(409, "Re-upload this PDF in semantic mode.")
     from groq import APIError
@@ -66,12 +73,20 @@ def process_message(query, src_id, messages):
         passages[chunk["page"], chunk["text"]] = None
     candidates = [Document(page_content=text, metadata={"page": page}) for page, text in passages]
     if not candidates:
-        return {"content": "No matching PDF passages found.", "pages": []}
+        yield {"answer": {"content": "No matching PDF passages found.", "pages": []}}
+        return
     docs = compressor().compress_documents(candidates, search)
     context = "\n\n".join(f"[Page {d.metadata['page']}]\n{d.page_content}" for d in docs)
     history = "\n".join(f"{m['role']}: {m['content'][:800]}" for m in recent)
     try:
-        answer = llm.invoke(rag_prompt.format(data=context, history=history, input=query)).content
+        parts = []
+        for chunk in llm.stream(rag_prompt.format(data=context, history=history, input=query)):
+            if chunk.content:
+                parts.append(chunk.content)
+                yield {"delta": chunk.content}
+        answer = "".join(parts)
+        if not answer.strip():
+            raise HTTPException(502, "No answer received. Please try again.")
     except APIError:
         raise HTTPException(502, "Groq request failed. Check the key, model and connection.")
     pages = {d.metadata["page"] for d in docs}
@@ -86,4 +101,4 @@ def process_message(query, src_id, messages):
         return match[0]
 
     content = re.sub(r"\[Page (\d{1,9})\]", check_page, answer, flags=re.I)
-    return {"content": content, "pages": cited}
+    yield {"answer": {"content": content, "pages": cited}}

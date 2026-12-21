@@ -1,15 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
 {% set local = mode == "Local" %}
-<dialog id="source" aria-labelledby="source-title">
-  <form method="dialog"><strong id="source-title"></strong><button>Close</button></form>
-  <section aria-live="polite"></section>
-</dialog>
 <div class="workspace">
   <aside id="library">
     {{ brand('/index') }}
     <a class="primary" href="/index"><i class="bx bx-plus"></i>New document</a>
+    <label class="filter"><i class="bx bx-search"></i><input type="search" placeholder="Find a document" aria-label="Find a document"></label>
     <nav aria-label="Document history">Loading documents…</nav>
+    <button id="theme"><i class="bx bx-moon"></i> Dark mode</button>
     <a href="/logout"><i class="bx bx-log-out"></i>Sign out</a>
   </aside>
   <button class="shade" aria-label="Close documents"></button>
@@ -18,6 +16,7 @@
       <button id="menu" aria-label="Documents" aria-controls="library" aria-expanded="false"><i class="bx bx-menu"></i></button>
       <strong id="filename">My workspace</strong>
       <span>{{ 'Local search' if local else 'AI chat' }}</span>
+      <button id="view" hidden aria-controls="preview" aria-expanded="false"><i class="bx bx-book-open"></i> Preview</button>
     </header>
     <div id="start">
       <h1>Explore a document</h1>
@@ -28,10 +27,12 @@
         <p>One PDF with selectable text, up to 10 MB</p>
         <input type="file" id="file" accept=".pdf,application/pdf" hidden>
         <button class="primary" id="browse">Choose PDF</button>
+        <progress hidden aria-label="Upload progress" max="100"></progress>
       </div>
       <div role="alert"></div>
-      <small>{{ notice }}</small>
+      <small>Original PDFs are saved on this server for preview. {{ notice }}</small>
     </div>
+    <div id="panes" hidden>
     <section id="conversation" hidden>
       <div id="messages" role="log" aria-label="Conversation"></div>
       <div class="compose">
@@ -48,6 +49,19 @@
         <small>{{ notice }}</small>
       </div>
     </section>
+    <section id="preview" hidden aria-label="Document preview">
+      <div class="tools">
+        <button id="prev" aria-label="Previous page"><i class="bx bx-chevron-left"></i></button>
+        <label>Page <input id="page" type="number" min="1" value="1" aria-label="Page number"> <span id="total"></span></label>
+        <button id="next" aria-label="Next page"><i class="bx bx-chevron-right"></i></button>
+        <button id="smaller" aria-label="Zoom out">−</button>
+        <button id="larger" aria-label="Zoom in">+</button>
+        <button id="textMode">Text</button>
+        <button id="close" aria-label="Close preview"><i class="bx bx-x"></i></button>
+      </div>
+      <div id="sheet" aria-live="polite"></div>
+    </section>
+    </div>
   </main>
 </div>
 {% if not local %}<script src="/static/assets/js/marked.min.js"></script>{% endif %}

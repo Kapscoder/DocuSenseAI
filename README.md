@@ -4,6 +4,12 @@ Register an account, sign in, and upload a text-based PDF up to 10 MB. Local sea
 
 Local search uses BM25 to rank passages. Try searching for "shipping" and then asking "What is its deadline?" Simple follow-ups use keywords from a recent question in the same document. New answers include page buttons when sources are available. Select a button to read extracted text from that page. Long pages can have overlapping passages. Older saved answers keep their original formatting.
 
+## Reading workspace
+
+Use Preview or a page citation to open the document. Wide screens show the preview beside chat. On smaller screens, close the preview to return to chat. Use the arrows or page number to navigate, + and − to zoom, and Text for selectable passages. Documents uploaded before visual preview was added have text only. Upload them again to create a new document with the original layout. Previous chats stay with the previous upload.
+
+Filter the sidebar by filename and switch between light and dark mode. The browser remembers the theme. AI answers appear as they are generated. Only completed answers are saved. Local searches return all matching excerpts together.
+
 ## Windows setup
 
 Run these commands in PowerShell from the project directory with Python 3.13.
@@ -21,7 +27,7 @@ Open http://127.0.0.1:8000/register. Stop the server with Ctrl+C. After setup on
 
 SQLite creates docusense.sqlite3 at startup. No PostgreSQL credentials or AI key are needed for local search. SQLite starts with its own accounts and history. Existing PostgreSQL data is separate.
 
-The server stores extracted PDF text and optional indexes under vectorDB. It stores account information and conversations in the database. Keep these folders and .env private. Use only indexes created by this app. If this directory syncs through OneDrive, local files may also sync.
+The server stores the original PDF, extracted text and optional indexes under vectorDB for each new upload. It stores account information and conversations in the database. Keep these folders and .env private. Use only indexes created by this app. If this directory syncs through OneDrive, original PDFs and other local files may also sync.
 
 Set SECRET_KEY to a random private string for persistent session signing across restarts. If blank, a new signing key is generated on startup. Sessions expire after one hour.
 

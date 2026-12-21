@@ -4,6 +4,7 @@ import math
 import re
 from collections import Counter
 from functools import lru_cache
+from threading import Lock
 
 import pymupdf
 from fastapi import HTTPException
@@ -11,6 +12,7 @@ from langchain_core.embeddings import Embeddings
 from app.config import DATA, SEARCH_MODE
 
 VECTOR_DB = DATA / "vectorDB"
+pdf_lock = Lock()
 _WORD_RE = re.compile(r"\w+")
 _STOP_WORDS = frozenset(
     "what when why who how where is are was were the a an of in for to this and does did it "
@@ -47,7 +49,7 @@ def index_pdf(content, directory):
     if not content.startswith(b"%PDF-"):
         raise HTTPException(400, "Select a valid PDF.")
     try:
-        with pymupdf.open(stream=content, filetype="pdf") as pdf:
+        with pdf_lock, pymupdf.open(stream=content, filetype="pdf") as pdf:
             if pdf.needs_pass:
                 raise HTTPException(400, "Please unlock this PDF before uploading.")
             pages = [page.get_text().strip() for page in pdf]

@@ -1,8 +1,11 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 from shutil import rmtree
+import pymupdf
+from fastapi.responses import Response
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app.api.services.vector_db_manager import VECTOR_DB, index_pdf
-from app.api.utils.db_utils import save_file_details_in_db, get_file_history_by_user_id
+from app.api.utils.db_utils import save_file_details_in_db, get_file_history_by_user_id, verify_document_owner
+from app.api.services.vector_db_manager import pdf_lock
 from app.api.utils.session_utils import get_session_user_id
 
 router = APIRouter()
@@ -19,11 +22,28 @@ def file_upload(file: UploadFile = File(...), user_id: int = Depends(get_session
     directory.mkdir(parents=True)
     try:
         index_pdf(content, directory)
+        (directory / "original.pdf").write_bytes(content)
         save_file_details_in_db(user_id, src, file.filename or "document.pdf")
     except Exception:
         rmtree(directory)
         raise
     return {"success": True, "src_id": src}
+
+
+@router.get("/preview/{src_id}/{page}")
+def preview(src_id: UUID, page: int, user_id: int = Depends(get_session_user_id)):
+    verify_document_owner(str(src_id), user_id)
+    path = VECTOR_DB / str(src_id) / "original.pdf"
+    if not path.is_file():
+        raise HTTPException(409, "Re-upload this document for visual preview.")
+    with pdf_lock, pymupdf.open(path) as pdf:
+        if not 1 <= page <= len(pdf):
+            raise HTTPException(404, "Page not found.")
+        sheet = pdf[page - 1]
+        scale = min(2, 1800 / max(sheet.rect.width, sheet.rect.height, 1))
+        image = sheet.get_pixmap(matrix=pymupdf.Matrix(scale, scale)).tobytes("png")
+        return Response(image, media_type="image/png",
+                        headers={"Cache-Control": "private, no-store", "X-Page-Count": str(len(pdf))})
 
 
 @router.post("/get-user-old-files")

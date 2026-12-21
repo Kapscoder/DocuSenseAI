@@ -63,6 +63,10 @@ async function loadLibrary() {
     input.disabled = true;
     statusLine.textContent = 'Loading conversation…';
     const history = await request('chat-handler/get-chat-history/' + encodeURIComponent(sid));
+    find('#panes').hidden = view.hidden = false;
+    legacy = textMode = history.text_only;
+    total = history.page_count || 1;
+    if (matchMedia('(min-width: 1051px)').matches) openSource(1);
     if (history.messages.length) {
       const msgFragment = document.createDocumentFragment();
       history.messages.forEach(msg => msgFragment.append(buildMessage(msg)));
@@ -80,7 +84,7 @@ async function loadLibrary() {
     error.textContent = err.message;
   }
 }
-loadLibrary();
+
 
 browse.onclick = () => find('#file').click();
 find('#file').onchange = event => upload(event.target.files);
@@ -107,10 +111,10 @@ async function upload(files) {
   }
   error.textContent = '';
   browse.disabled = true;
-  browse.textContent = 'Processing PDF…';
+  browse.textContent = 'Uploading…';
   drop.classList.add('uploading');
   try {
-    const result = await request('file-handler/upload-file', data);
+    const result = await uploadWithProgress(data);
     location.assign('/index?sid=' + encodeURIComponent(result.src_id));
   } catch (err) {
     error.textContent = err.message;
@@ -127,19 +131,160 @@ const _mdRenderer = window.marked ? (() => {
   return renderer;
 })() : null;
 
+const workspace = find('.workspace');
+function setTheme(dark) {
+  workspace.classList.toggle('dark', dark);
+  find('#theme').innerHTML = dark ? '<i class="bx bx-sun"></i> Light mode' : '<i class="bx bx-moon"></i> Dark mode';
+}
+setTheme(localStorage.getItem('theme') === 'dark');
+find('#theme').onclick = () => {
+  setTheme(!workspace.classList.contains('dark'));
+  localStorage.setItem('theme', workspace.classList.contains('dark') ? 'dark' : 'light');
+};
+find('.filter input').oninput = event => {
+  const term = event.target.value.trim().toLowerCase();
+  let group;
+  for (const el of find('nav').children) {
+    if (el.tagName === 'H2') {
+      group = el;
+      group.hidden = true;
+    } else {
+      el.hidden = !el.textContent.toLowerCase().includes(term);
+      if (!el.hidden) group.hidden = false;
+    }
+  }
+};
+
+const preview = find('#preview');
+const sheet = find('#sheet');
+const view = find('#view');
+let currentPage = 1, total = 1, zoom = 100, textMode = false, legacy = false;
+let pending, imageUrl;
+
+function closePreview() {
+  pending?.abort();
+  preview.hidden = true;
+  view.setAttribute('aria-expanded', 'false');
+  view.focus();
+}
+find('#close').onclick = closePreview;
+view.onclick = () => preview.hidden ? openSource(currentPage) : closePreview();
+find('#prev').onclick = () => openSource(currentPage - 1);
+find('#next').onclick = () => openSource(currentPage + 1);
+find('#page').onchange = event => openSource(Math.max(1, Math.min(total, Math.trunc(+event.target.value))));
+find('#textMode').onclick = () => {
+  textMode = !textMode;
+  openSource(currentPage);
+};
+function resizePage(amount) {
+  zoom = Math.min(250, Math.max(60, zoom + amount));
+  sheet.style.setProperty('--zoom', zoom + '%');
+}
+find('#larger').onclick = () => resizePage(20);
+find('#smaller').onclick = () => resizePage(-20);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !preview.hidden && !workspace.classList.contains('open')) closePreview();
+});
+
+function pageControls() {
+  find('#page').value = currentPage;
+  find('#page').max = total;
+  find('#total').textContent = '/ ' + total;
+  find('#prev').disabled = currentPage <= 1;
+  find('#next').disabled = currentPage >= total;
+  find('#textMode').hidden = legacy;
+  find('#textMode').textContent = textMode ? 'PDF' : 'Text';
+}
+
 async function openSource(page) {
-  const dialog = find('#source');
-  const body = dialog.querySelector('section');
-  find('#source-title').textContent = 'Page ' + page + ' · Extracted text';
-  body.textContent = 'Loading…';
-  dialog.showModal();
-  const current = Symbol();
-  dialog.current = current;
+  pending?.abort();
+  pending = new AbortController();
+  const {signal} = pending;
+  currentPage = page;
+  preview.hidden = false;
+  view.setAttribute('aria-expanded', 'true');
+  if (matchMedia('(max-width: 1050px)').matches) find('#close').focus();
+  pageControls();
+  URL.revokeObjectURL(imageUrl);
+  sheet.textContent = 'Loading page…';
+  const route = textMode ? 'chat-handler/source/' : 'file-handler/preview/';
   try {
-    const result = await request('chat-handler/source/' + encodeURIComponent(sid) + '/' + page);
-    if (dialog.current === current) body.textContent = result.passages.join('\n\n');
+    const response = await fetch('/api/' + route + encodeURIComponent(sid) + '/' + page, {signal});
+    if (response.status === 401) return location.replace('/login');
+    if (!response.ok) throw new Error(textMode && response.status === 404 ? 'No text on this page.' : 'Unable to load this page.');
+    if (textMode) {
+      const data = await response.json();
+      if (signal.aborted) return;
+      const paper = document.createElement('div');
+      paper.textContent = data.passages.join('\n\n');
+      sheet.replaceChildren(paper);
+      if (legacy) sheet.prepend('Text only · Re-upload for PDF preview');
+    } else {
+      const blob = await response.blob();
+      if (signal.aborted) return;
+      total = Number(response.headers.get('X-Page-Count'));
+      pageControls();
+      const img = new Image();
+      img.alt = 'PDF page ' + page;
+      img.src = imageUrl = URL.createObjectURL(blob);
+      sheet.replaceChildren(img);
+    }
+    sheet.scrollTo(0, 0);
   } catch (err) {
-    if (dialog.current === current) body.textContent = err.message;
+    if (!signal.aborted) sheet.textContent = err.message;
+  }
+}
+
+function uploadWithProgress(data) {
+  const progress = find('progress');
+  progress.hidden = false;
+  progress.value = 0;
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/file-handler/upload-file');
+    xhr.responseType = 'json';
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) progress.value = 100 * e.loaded / e.total;
+    };
+    xhr.upload.onload = () => {
+      progress.removeAttribute('value');
+      browse.textContent = 'Processing PDF…';
+    };
+    xhr.onload = () => {
+      if (xhr.status === 401) return location.replace('/login');
+      if (xhr.status === 200 && xhr.response?.src_id) resolve(xhr.response);
+      else reject(new Error(xhr.response?.detail || 'Upload failed.'));
+    };
+    xhr.onerror = () => reject(new Error('Upload interrupted. Try again.'));
+    xhr.send(data);
+  }).finally(() => progress.hidden = true);
+}
+
+async function streamAnswer(query, bubble) {
+  const response = await fetch('/api/chat-handler/chat', {
+    method: 'POST', body: new URLSearchParams({query, src_id:sid, stream:true})
+  });
+  if (response.status === 401) return location.replace('/login');
+  if (!response.ok) throw new Error((await response.json()).detail || 'Unable to send question.');
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '', content = '';
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) throw new Error('Answer interrupted. Please retry.');
+    const lines = (buffer + value).split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      const event = JSON.parse(line);
+      if (event.error) throw new Error(event.error);
+      if (event.answer) return event.answer;
+      const follow = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90;
+      content += event.delta;
+      bubble.removeAttribute('aria-hidden');
+      bubble.firstChild.className = '';
+      bubble.firstChild.textContent = content;
+      statusLine.textContent = 'Writing answer…';
+      if (follow) messages.scrollTop = messages.scrollHeight;
+    }
   }
 }
 
@@ -157,7 +302,7 @@ function buildMessage({role, content, pages = []}) {
       const button = document.createElement('button');
       button.className = 'citation';
       button.textContent = 'Page ' + page;
-      button.setAttribute('aria-haspopup', 'dialog');
+      button.setAttribute('aria-controls', 'preview');
       button.onclick = () => openSource(page);
       item.append(button);
     }
@@ -220,7 +365,7 @@ input.form.onsubmit = async event => {
   statusLine.textContent = 'Searching your PDF…';
   const thinking = showThinking();
   try {
-    const answer = await request('chat-handler/chat', new URLSearchParams({query, src_id:sid}));
+    const answer = await streamAnswer(query, thinking);
     thinking.remove();
     showMessage({role:'ai', ...answer});
     statusLine.textContent = '';
@@ -234,3 +379,5 @@ input.form.onsubmit = async event => {
   input.disabled = input.form.querySelector('button').disabled = false;
   input.focus();
 };
+
+loadLibrary();

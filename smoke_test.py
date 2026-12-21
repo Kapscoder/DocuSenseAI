@@ -1,5 +1,7 @@
 """Run from the project root with python smoke_test.py."""
 import os
+import json
+from types import SimpleNamespace
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -7,7 +9,7 @@ import pymupdf
 from fastapi.testclient import TestClient
 
 
-def check_semantic(src):
+def check_semantic(src, client):
     from app.api.processor import chat_processor as processor
     from langchain_core.documents import Document
 
@@ -19,15 +21,37 @@ def check_semantic(src):
         store.return_value.similarity_search.return_value = [
             Document(page_content="The blue orchard contains 42 apple trees.")]
         ranker.return_value.compress_documents.side_effect = lambda docs, query: docs
-        model.return_value.invoke.return_value.content = "30 days [Page 3] [Page 99]"
+        stream = model.return_value.stream
+        stream.return_value = [SimpleNamespace(content=s) for s in ("30 days", " [Page 3] [Page 99]")]
         messages = [{"role": "user", "content": "Explain refunds"},
                     {"role": "ai", "content": "Refunds are available."}]
         result = processor.process_message("What is its deadline?", src, messages)
-        prompt = model.return_value.invoke.call_args.args[0]
+        prompt = stream.call_args.args[0]
         assert "Explain refunds" in store.return_value.similarity_search.call_args.args[0]
         assert "Refunds are available." in prompt
         assert "[Page 1]" in prompt and "[Page 3]" in prompt
         assert result["pages"] == [3] and "[Page 99]" not in result["content"]
+        url = "/api/chat-handler/"
+        data = dict(src_id=src, query="refund deadline", stream=True)
+        events = [json.loads(line) for line in client.post(url + "chat", data=data).iter_lines()]
+        assert events[0] == {"delta": "30 days"} and events[2]["answer"] == result
+        saved = client.get(url + "get-chat-history/" + src).json()
+        assert saved["messages"][-1] == dict(role="ai", **result)
+
+        def interrupted():
+            from fastapi import HTTPException
+            yield SimpleNamespace(content="partial")
+            raise HTTPException(502, "Interrupted")
+
+        stream.return_value = interrupted()
+        events = [json.loads(line) for line in client.post(url + "chat", data=data).iter_lines()]
+        assert events[-1] == {"error": "Interrupted"}
+        assert client.get(url + "get-chat-history/" + src).json() == saved
+        original = processor.VECTOR_DB / src / "original.pdf"
+        original.rename(original.with_suffix(".backup"))
+        legacy = client.get(url + "get-chat-history/" + src).json()
+        assert legacy["text_only"] and legacy["page_count"] == 4
+        original.with_suffix(".backup").rename(original)
     print("Offline hybrid retrieval, AI memory and citation checks passed")
 
 
@@ -70,12 +94,17 @@ def check(client):
     assert ask("shipping")["pages"] == [4]
     assert ask("What is its deadline?")["pages"][0] == 4
     assert ask("unrelatedword")["pages"] == []
-    check_semantic(src)
+    preview = files + "preview/" + src
+    image = client.get(preview + "/3")
+    assert image.content.startswith(b"\x89PNG") and image.headers["X-Page-Count"] == "4"
+    assert client.get(preview + "/5").status_code == 404
+    check_semantic(src, client)
     print("PDF validation, upload and search passed")
     history = chat + "get-chat-history/" + src
     client.get("/logout")
     assert client.get(history).status_code == 401
     assert client.get(source + "/3").status_code == 401
+    assert client.get(preview + "/3").status_code == 401
     assert client.post(auth + "login", data=account).status_code == 200
     assert client.get(history).json()["messages"][1]["content"] == answer
     assert client.get(history).json()["messages"][3]["pages"][0] == 3
@@ -84,6 +113,7 @@ def check(client):
     assert client.post(auth + "login", data=second).status_code == 200
     assert client.get(history).status_code == 404
     assert client.get(source + "/3").status_code == 404
+    assert client.get(preview + "/3").status_code == 404
     assert client.post(chat + "chat", data=query).status_code == 404
     assert client.post(files + "get-user-old-files", data={"user_id": 1}).json() == []
     print("History persistence and account isolation passed")

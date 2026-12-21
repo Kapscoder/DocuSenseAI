@@ -1,6 +1,9 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends, Form, HTTPException
-from app.api.processor.chat_processor import process_message
+import json
+import logging
+from fastapi.responses import StreamingResponse
+from app.api.processor.chat_processor import process_message, message_events
 from app.api.services.vector_db_manager import VECTOR_DB, read_chunks
 from app.api.utils.db_utils import append_chat, get_chat_history, verify_document_owner
 from app.api.utils.session_utils import get_session_user_id
@@ -9,12 +12,28 @@ router = APIRouter()
 
 
 @router.post("/chat")
-def chat(query: str = Form(...), src_id: UUID = Form(...), user_id: int = Depends(get_session_user_id)):
+def chat(query: str = Form(...), src_id: UUID = Form(...), user_id: int = Depends(get_session_user_id),
+         stream: bool = Form(False)):
     query = query.strip()
     if not query:
         raise HTTPException(422, "Enter a question.")
     src = str(src_id)
     messages = get_chat_history(src, user_id)
+    if stream:
+        def events():
+            try:
+                for event in message_events(query, src, messages):
+                    if "answer" in event:
+                        append_chat(src, user_id, query, event["answer"])
+                    yield json.dumps(event) + "\n"
+            except HTTPException as error:
+                yield json.dumps({"error": error.detail}) + "\n"
+            except Exception:
+                logging.exception("Chat stream failed")
+                yield json.dumps({"error": "Answer interrupted. Please try again."}) + "\n"
+
+        return StreamingResponse(events(), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
     answer = process_message(query, src, messages)
     append_chat(src, user_id, query, answer)
     return answer
@@ -31,4 +50,10 @@ def source(src_id: UUID, page: int, user_id: int = Depends(get_session_user_id))
 
 @router.get("/get-chat-history/{src_id}")
 def history(src_id: UUID, user_id: int = Depends(get_session_user_id)):
-    return {"messages": get_chat_history(str(src_id), user_id)}
+    messages = get_chat_history(str(src_id), user_id)
+    directory = VECTOR_DB / str(src_id)
+    legacy = not (directory / "original.pdf").is_file()
+    result = {"messages": messages, "text_only": legacy}
+    if legacy and (directory / "chunks.json").is_file():
+        result["page_count"] = max((c["page"] for c in read_chunks(directory)), default=1)
+    return result
