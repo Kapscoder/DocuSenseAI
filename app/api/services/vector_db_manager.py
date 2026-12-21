@@ -2,6 +2,8 @@ import heapq
 import json
 import math
 import re
+import sys
+from pathlib import Path
 from collections import Counter
 from functools import lru_cache
 from threading import Lock
@@ -13,6 +15,7 @@ from app.config import DATA, SEARCH_MODE
 
 VECTOR_DB = DATA / "vectorDB"
 pdf_lock = Lock()
+TESSDATA = Path(sys.prefix) / "tessdata"
 _WORD_RE = re.compile(r"\w+")
 _STOP_WORDS = frozenset(
     "what when why who how where is are was were the a an of in for to this and does did it "
@@ -45,6 +48,69 @@ def _text_splitter():
     return RecursiveCharacterTextSplitter(chunk_size=1600, chunk_overlap=60)
 
 
+def extract_pages(pdf):
+    pages, scanned, skipped = [], [], []
+    for page in pdf:
+        text = page.get_text().strip()
+        if not text and page.get_image_info():
+            # Bound the raster size even for oversized sheets.
+            dpi = min(200, int(2400 * 72 / max(page.rect.width, page.rect.height, 1)))
+            try:
+                if dpi < 1:
+                    raise ValueError("Page too large")
+                data = str(TESSDATA) if (TESSDATA / "eng.traineddata").exists() else None
+                layer = page.get_textpage_ocr(language="eng", dpi=dpi, full=True, tessdata=data)
+                text = page.get_text(textpage=layer).strip()
+            except (RuntimeError, ValueError):
+                text = ""
+            (scanned if text else skipped).append(page.number + 1)
+        pages.append(text)
+    if not any(pages):
+        if skipped:
+            raise HTTPException(400, "No readable text. Check scan quality and run setup_ocr.py for English OCR.")
+        raise HTTPException(400, "This PDF has no readable text.")
+    return pages, scanned, skipped
+
+
+def summarize(chunks):
+    """Pick representative, distinct sentences in reading order across the PDF."""
+    candidates = []
+    counts = Counter()
+    seen = set()
+    for chunk in chunks:
+        for line in re.split(r"(?<=[.!?])\s+|\n\s*\n", chunk["text"]):
+            text = " ".join(line.split())
+            if not text or text.casefold() in seen:
+                continue
+            seen.add(text.casefold())
+            if len(text) > 300:
+                text = text[:300].rsplit(" ", 1)[0] + "…"
+            terms = keywords(text)
+            counts.update(terms)
+            candidates.append((chunk["page"], text, terms))
+
+    def score(item):
+        terms = item[2]
+        return sum(math.log1p(counts[t]) for t in terms) / max(1, len(terms)) ** .7
+
+    n = len(candidates)
+    size = min(4, n)
+    summary = []
+    for i in range(size):
+        section = candidates[i * n // size:(i + 1) * n // size]
+        page, text, _ = max(section, key=score)
+        summary.append({"page": page, "text": text})
+    return summary
+
+
+def overview(directory):
+    path = directory / "overview.json"
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf8"))
+    chunks = read_chunks(directory)
+    return {"summary": summarize(chunks), "page_count": max((c["page"] for c in chunks), default=1)}
+
+
 def index_pdf(content, directory):
     if not content.startswith(b"%PDF-"):
         raise HTTPException(400, "Select a valid PDF.")
@@ -52,15 +118,15 @@ def index_pdf(content, directory):
         with pdf_lock, pymupdf.open(stream=content, filetype="pdf") as pdf:
             if pdf.needs_pass:
                 raise HTTPException(400, "Please unlock this PDF before uploading.")
-            pages = [page.get_text().strip() for page in pdf]
+            pages, scanned, skipped = extract_pages(pdf)
     except (RuntimeError, ValueError, pymupdf.FileDataError):
         raise HTTPException(400, "Unable to read this PDF.")
-    if not any(pages):
-        raise HTTPException(400, "This PDF has no selectable text. Run OCR first.")
     splitter = _text_splitter()
     chunks = [{"page": n, "text": part} for n, page in enumerate(pages, 1)
               for part in splitter.split_text(page)]
     (directory / "chunks.json").write_text(json.dumps(chunks), encoding="utf8")
+    info = dict(summary=summarize(chunks), page_count=len(pages), ocr_pages=scanned, skipped_pages=skipped)
+    (directory / "overview.json").write_text(json.dumps(info), encoding="utf8")
     if SEARCH_MODE == "semantic":
         from langchain_community.vectorstores import FAISS
         store = FAISS.from_texts([c["text"] for c in chunks], embedding(),

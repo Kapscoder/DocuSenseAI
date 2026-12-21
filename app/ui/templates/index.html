@@ -24,7 +24,7 @@
       <div id="drop">
         <i class="bx bx-cloud-upload"></i>
         <strong>Drag and drop your PDF here</strong>
-        <p>One PDF with selectable text, up to 10 MB</p>
+        <p>One PDF up to 10 MB · English OCR for scanned pages</p>
         <input type="file" id="file" accept=".pdf,application/pdf" hidden>
         <button class="primary" id="browse">Choose PDF</button>
         <progress hidden aria-label="Upload progress" max="100"></progress>
@@ -34,6 +34,10 @@
     </div>
     <div id="panes" hidden>
     <section id="conversation" hidden>
+      <details id="selection">
+        <summary>Choose documents <span id="count"></span></summary>
+        <fieldset id="choices"><legend>Include up to 5 PDFs. History stays with the open PDF.</legend></fieldset>
+      </details>
       <div id="messages" role="log" aria-label="Conversation"></div>
       <div class="compose">
         {% if not local %}
@@ -50,6 +54,7 @@
       </div>
     </section>
     <section id="preview" hidden aria-label="Document preview">
+      <strong id="previewName"></strong>
       <div class="tools">
         <button id="prev" aria-label="Previous page"><i class="bx bx-chevron-left"></i></button>
         <label>Page <input id="page" type="number" min="1" value="1" aria-label="Page number"> <span id="total"></span></label>

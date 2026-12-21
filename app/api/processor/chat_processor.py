@@ -38,27 +38,86 @@ _FOLLOW_UP = re.compile(
 )
 
 
-def process_message(query, src_id, messages):
-    for event in message_events(query, src_id, messages):
+def process_message(query, src_id, messages, extras=()):
+    for event in message_events(query, src_id, messages, extras):
         if "answer" in event:
             return event["answer"]
 
 
-def message_events(query, src_id, messages):
+def message_events(query, src_id, messages, extras=()):
     directory = VECTOR_DB / src_id
     recent = messages[-6:]
     topic = ""
     if _FOLLOW_UP.search(query):
         topic = next((m["content"][:400] for m in reversed(recent)
                       if m["role"] == "user" and keywords(m["content"])), "")
+    ids = [src_id, *extras]
+    multi = len(ids) > 1
     if SEARCH_MODE == "local":
-        yield {"answer": local_search(directory, query, topic)}
+        if not multi:
+            yield {"answer": local_search(directory, query, topic)}
+            return
+        sections, sources = [], []
+        for number, doc in enumerate(ids, 1):
+            matches = ranked_chunks(read_chunks(VECTOR_DB / doc), query, topic, limit=2)
+            excerpts = []
+            for chunk in matches:
+                page = chunk["page"]
+                excerpts.append(f"[D{number} Page {page}]\n{chunk['text']}")
+                source = {"src_id": doc, "page": page}
+                if source not in sources:
+                    sources.append(source)
+            sections.append("\n\n".join(excerpts) or f"D{number} · No matching passage.")
+        yield {"answer": {"content": "\n\n".join(sections), "sources": sources, "extra_ids": extras}}
         return
+
+    from groq import APIError
+    passages, labels = [], {}
+    for number, doc in enumerate(ids, 1):
+        docs = retrieve(VECTOR_DB / doc, query, topic)
+        for match in docs[:2 if multi else 5]:
+            page = match.metadata["page"]
+            label = f"D{number} Page {page}" if multi else f"Page {page}"
+            labels[label.lower()] = {"src_id": doc, "page": page}
+            passages.append(f"[{label}]\n{match.page_content}")
+    if not passages:
+        yield {"answer": {"content": "No matching PDF passages found.", "pages": [], "extra_ids": extras}}
+        return
+    llm = get_llm()
+    context = "\n\n".join(passages)
+    history = "\n".join(f"{m['role']}: {m['content'][:800]}" for m in recent)
+    try:
+        parts = []
+        for chunk in llm.stream(rag_prompt.format(data=context, history=history, input=query)):
+            if chunk.content:
+                parts.append(chunk.content)
+                yield {"delta": chunk.content}
+        answer = "".join(parts)
+        if not answer.strip():
+            raise HTTPException(502, "No answer received. Please try again.")
+    except APIError:
+        raise HTTPException(502, "Groq request failed. Check the key, model and connection.")
+    cited = []
+
+    def check_label(match):
+        source = labels.get(match[1].lower())
+        if not source:
+            return "[unverified source]"
+        if source not in cited:
+            cited.append(source)
+        return match[0]
+
+    content = re.sub(r"\[((?:D\d+ )?Page \d+)\]", check_label, answer, flags=re.I)
+    if multi:
+        yield {"answer": {"content": content, "sources": cited, "extra_ids": extras}}
+    else:
+        yield {"answer": {"content": content, "pages": [c["page"] for c in cited]}}
+
+
+def retrieve(directory, query, topic):
     if not (directory / "index.faiss").exists():
         raise HTTPException(409, "Re-upload this PDF in semantic mode.")
-    from groq import APIError
     from langchain_core.documents import Document
-    llm = get_llm()
     store = _load_faiss_store(directory)
     chunks = read_chunks(directory)
     search = f"{query}\nPrevious question: {topic}" if topic else query
@@ -72,33 +131,4 @@ def message_events(query, src_id, messages):
     for chunk in ranked_chunks(chunks, query, topic, limit=5):
         passages[chunk["page"], chunk["text"]] = None
     candidates = [Document(page_content=text, metadata={"page": page}) for page, text in passages]
-    if not candidates:
-        yield {"answer": {"content": "No matching PDF passages found.", "pages": []}}
-        return
-    docs = compressor().compress_documents(candidates, search)
-    context = "\n\n".join(f"[Page {d.metadata['page']}]\n{d.page_content}" for d in docs)
-    history = "\n".join(f"{m['role']}: {m['content'][:800]}" for m in recent)
-    try:
-        parts = []
-        for chunk in llm.stream(rag_prompt.format(data=context, history=history, input=query)):
-            if chunk.content:
-                parts.append(chunk.content)
-                yield {"delta": chunk.content}
-        answer = "".join(parts)
-        if not answer.strip():
-            raise HTTPException(502, "No answer received. Please try again.")
-    except APIError:
-        raise HTTPException(502, "Groq request failed. Check the key, model and connection.")
-    pages = {d.metadata["page"] for d in docs}
-    cited = []
-
-    def check_page(match):
-        page = int(match[1])
-        if page not in pages:
-            return "[unverified source]"
-        if page not in cited:
-            cited.append(page)
-        return match[0]
-
-    content = re.sub(r"\[Page (\d{1,9})\]", check_page, answer, flags=re.I)
-    yield {"answer": {"content": content, "pages": cited}}
+    return compressor().compress_documents(candidates, search) if candidates else []

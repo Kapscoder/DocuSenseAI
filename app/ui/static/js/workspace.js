@@ -9,6 +9,44 @@ const input = find('textarea');
 const browse = find('#browse');
 const drop = find('#drop');
 const menu = find('#menu');
+const names = new Map();
+const info = new Map();
+let previewId = sid;
+
+function selected() {
+  return [...document.querySelectorAll('#choices input:checked')].map(box => box.value);
+}
+
+function updateSelection() {
+  const ids = selected();
+  find('#count').textContent = ids.length + ' selected';
+  for (const box of document.querySelectorAll('#choices input')) {
+    box.disabled = box.value === sid || (!box.checked && ids.length >= 5);
+    const index = ids.indexOf(box.value);
+    box.nextSibling.textContent = (index < 0 ? '' : 'D' + (index + 1) + ' · ') + names.get(box.value);
+  }
+}
+
+function showSummary(history) {
+  if (!history.summary?.length) return;
+  const pageCount = n => n + (n === 1 ? ' page' : ' pages');
+  const card = document.createElement('details');
+  card.className = 'overview';
+  card.open = !history.messages.length;
+  const title = document.createElement('summary');
+  title.textContent = 'Document summary · ' + pageCount(history.page_count);
+  card.append(title);
+  for (const {page, text} of history.summary) {
+    const line = document.createElement('p');
+    const button = document.createElement('button');
+    button.textContent = 'Page ' + page;
+    button.onclick = () => openSource(page, sid);
+    line.append(button, ' ', text);
+    card.append(line);
+  }
+  if (history.ocr_pages?.length) card.append('English OCR used on ' + pageCount(history.ocr_pages.length) + '. Check the original for accuracy.');
+  messages.append(card);
+}
 
 function toggleLibrary(open) {
   menu.ariaExpanded = String(open);
@@ -59,10 +97,34 @@ async function loadLibrary() {
     else nav.textContent = 'Your uploaded PDFs will appear here.';
     if (!sid) return;
     if (!nav.querySelector('[aria-current]')) throw new Error('Document not found.');
+    for (const file of files.sort((a,b) => Number(b.src_id === sid) - Number(a.src_id === sid))) {
+      names.set(file.src_id, file.file_name);
+      const row = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = file.src_id;
+      box.checked = file.src_id === sid;
+      box.onchange = updateSelection;
+      row.append(box, document.createElement('span'));
+      find('#choices').append(row);
+    }
     conversation.hidden = false;
     input.disabled = true;
     statusLine.textContent = 'Loading conversation…';
     const history = await request('chat-handler/get-chat-history/' + encodeURIComponent(sid));
+    info.set(sid, history);
+    const previous = history.messages.at(-1)?.extra_ids || [];
+    for (const box of document.querySelectorAll('#choices input')) {
+      if (previous.includes(box.value)) box.checked = true;
+    }
+    updateSelection();
+    showSummary(history);
+    if (history.skipped_pages?.length) {
+      const warning = document.createElement('p');
+      warning.className = 'scanWarning';
+      warning.textContent = 'OCR could not read pages ' + history.skipped_pages.join(', ') + '. These pages are excluded from search.';
+      find('#selection').after(warning);
+    }
     find('#panes').hidden = view.hidden = false;
     legacy = textMode = history.text_only;
     total = history.page_count || 1;
@@ -72,7 +134,7 @@ async function loadLibrary() {
       history.messages.forEach(msg => msgFragment.append(buildMessage(msg)));
       messages.append(msgFragment);
       messages.scrollTop = messages.scrollHeight;
-    } else {
+    } else if (!messages.children.length) {
       messages.textContent = find('#prompts') ? 'Your PDF is ready. Ask a question below.' : 'Your PDF is ready. Enter keywords below to find matching passages.';
     }
     statusLine.textContent = '';
@@ -196,7 +258,7 @@ function pageControls() {
   find('#textMode').textContent = textMode ? 'PDF' : 'Text';
 }
 
-async function openSource(page) {
+async function openSource(page, id = previewId) {
   pending?.abort();
   pending = new AbortController();
   const {signal} = pending;
@@ -204,12 +266,20 @@ async function openSource(page) {
   preview.hidden = false;
   view.setAttribute('aria-expanded', 'true');
   if (matchMedia('(max-width: 1050px)').matches) find('#close').focus();
-  pageControls();
   URL.revokeObjectURL(imageUrl);
   sheet.textContent = 'Loading page…';
-  const route = textMode ? 'chat-handler/source/' : 'file-handler/preview/';
   try {
-    const response = await fetch('/api/' + route + encodeURIComponent(sid) + '/' + page, {signal});
+    if (!info.has(id)) info.set(id, await request('chat-handler/overview/' + encodeURIComponent(id)));
+    if (signal.aborted) return;
+    if (id !== previewId) {
+      previewId = id;
+      legacy = textMode = info.get(id).text_only;
+      total = info.get(id).page_count;
+    }
+    find('#previewName').textContent = names.get(id);
+    pageControls();
+    const route = textMode ? 'chat-handler/source/' : 'file-handler/preview/';
+    const response = await fetch('/api/' + route + encodeURIComponent(id) + '/' + page, {signal});
     if (response.status === 401) return location.replace('/login');
     if (!response.ok) throw new Error(textMode && response.status === 404 ? 'No text on this page.' : 'Unable to load this page.');
     if (textMode) {
@@ -260,9 +330,11 @@ function uploadWithProgress(data) {
   }).finally(() => progress.hidden = true);
 }
 
-async function streamAnswer(query, bubble) {
+async function streamAnswer(query, bubble, extras) {
+  const data = new URLSearchParams({query, src_id:sid, stream:true});
+  for (const id of extras) data.append('extra_ids', id);
   const response = await fetch('/api/chat-handler/chat', {
-    method: 'POST', body: new URLSearchParams({query, src_id:sid, stream:true})
+    method: 'POST', body: data
   });
   if (response.status === 401) return location.replace('/login');
   if (!response.ok) throw new Error((await response.json()).detail || 'Unable to send question.');
@@ -288,22 +360,27 @@ async function streamAnswer(query, bubble) {
   }
 }
 
-function buildMessage({role, content, pages = []}) {
+function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
   const item = document.createElement('article');
   item.className = role;
   const body = document.createElement('div');
   body.textContent = content;
   item.append(body);
+  if (role === 'user' && extra_ids.length) {
+    const scope = document.createElement('small');
+    scope.textContent = [sid, ...extra_ids].map((id,i) => 'D' + (i+1) + ' · ' + names.get(id)).join(' / ');
+    item.prepend(scope);
+  }
   if (role === 'ai') {
     if (_mdRenderer) {
       body.innerHTML = marked.parse(body.innerHTML, {renderer: _mdRenderer, breaks: true});
     }
-    for (const page of pages) {
+    for (const {page, src_id} of sources || pages.map(page => ({page, src_id:sid}))) {
       const button = document.createElement('button');
       button.className = 'citation';
-      button.textContent = 'Page ' + page;
+      button.textContent = (sources ? 'D' + ([sid,...extra_ids].indexOf(src_id)+1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
       button.setAttribute('aria-controls', 'preview');
-      button.onclick = () => openSource(page);
+      button.onclick = () => openSource(page, src_id);
       item.append(button);
     }
     const copy = document.createElement('button');
@@ -358,14 +435,17 @@ input.form.onsubmit = async event => {
   const query = input.value.trim();
   if (!query || input.disabled) return;
   if (!messages.children.length) messages.replaceChildren();
-  showMessage({role:'user', content:query});
+  const extras = selected().slice(1);
+  find('#selection').open = false;
+  find('#choices').disabled = true;
+  showMessage({role:'user', content:query, extra_ids:extras});
   input.value = '';
   input.oninput();
   input.disabled = input.form.querySelector('button').disabled = true;
-  statusLine.textContent = 'Searching your PDF…';
+  statusLine.textContent = extras.length ? 'Searching selected PDFs…' : 'Searching your PDF…';
   const thinking = showThinking();
   try {
-    const answer = await streamAnswer(query, thinking);
+    const answer = await streamAnswer(query, thinking, extras);
     thinking.remove();
     showMessage({role:'ai', ...answer});
     statusLine.textContent = '';
@@ -377,6 +457,7 @@ input.form.onsubmit = async event => {
     statusLine.textContent = err.message;
   }
   input.disabled = input.form.querySelector('button').disabled = false;
+  find('#choices').disabled = false;
   input.focus();
 };
 

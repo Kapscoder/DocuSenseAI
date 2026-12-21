@@ -9,7 +9,7 @@ import pymupdf
 from fastapi.testclient import TestClient
 
 
-def check_semantic(src, client):
+def check_semantic(src, client, other):
     from app.api.processor import chat_processor as processor
     from langchain_core.documents import Document
 
@@ -47,6 +47,11 @@ def check_semantic(src, client):
         events = [json.loads(line) for line in client.post(url + "chat", data=data).iter_lines()]
         assert events[-1] == {"error": "Interrupted"}
         assert client.get(url + "get-chat-history/" + src).json() == saved
+        (processor.VECTOR_DB / other / "index.faiss").touch()
+        stream.return_value = [SimpleNamespace(content="Compare [D1 Page 1] [D2 Page 1] [D2 Page 9]")]
+        result = client.post(url + "chat", data=dict(src_id=src, extra_ids=[other], query="apple shipping")).json()
+        assert result["sources"] == [{"src_id": src, "page": 1}, {"src_id": other, "page": 1}]
+        assert "[D2 Page 9]" not in result["content"]
         original = processor.VECTOR_DB / src / "original.pdf"
         original.rename(original.with_suffix(".backup"))
         legacy = client.get(url + "get-chat-history/" + src).json()
@@ -76,7 +81,8 @@ def check(client):
         pdf.new_page().insert_text((72, 72), "Refund status. Refund forms. Refund requests.")
         pdf.new_page().insert_text((72, 72), "The refund deadline is 30 days.")
         pdf.new_page().insert_text((72, 72), "The shipping deadline is 14 days.")
-        upload = client.post(files + "upload-file", files={"file": ("sample.pdf", pdf.tobytes())})
+        pdf_bytes = pdf.tobytes()
+        upload = client.post(files + "upload-file", files={"file": ("sample.pdf", pdf_bytes)})
     assert upload.status_code == 200, upload.text
     src = upload.json()["src_id"]
     assert client.post(files + "get-user-old-files").json()[0]["src_id"] == src
@@ -98,7 +104,27 @@ def check(client):
     image = client.get(preview + "/3")
     assert image.content.startswith(b"\x89PNG") and image.headers["X-Page-Count"] == "4"
     assert client.get(preview + "/5").status_code == 404
-    check_semantic(src, client)
+    info = client.get(chat + "overview/" + src).json()
+    assert info["page_count"] == 4 and "42 apple" in info["summary"][0]["text"]
+    with pymupdf.open() as original, pymupdf.open() as scan:
+        page = original.new_page()
+        page.insert_text((55, 100), "Shipping deadline is 27 days.", fontsize=27)
+        image = scan.new_page()
+        image.insert_image(image.rect, stream=page.get_pixmap().tobytes())
+        assert not image.get_text().strip()
+        scanned = client.post(files + "upload-file", files={"file": ("scan.pdf", scan.tobytes())})
+    assert scanned.status_code == 200, scanned.text
+    other = scanned.json()["src_id"]
+    info = client.get(chat + "overview/" + other).json()
+    assert info["ocr_pages"] == [1] and "27 days" in info["summary"][0]["text"]
+    data = dict(src_id=src, query="shipping", extra_ids=[other], stream=True)
+    combined = json.loads(client.post(chat + "chat", data=data).text)["answer"]
+    assert "27 days" in combined["content"] and "14 days" in combined["content"]
+    assert combined["sources"] == [{"src_id": src, "page": 4}, {"src_id": other, "page": 1}]
+    assert client.get(chat + "get-chat-history/" + src).json()["messages"][-1]["extra_ids"] == [other]
+    assert not client.get(chat + "get-chat-history/" + other).json()["messages"]
+    print("Automatic summaries, English OCR and multi-PDF search passed")
+    check_semantic(src, client, other)
     print("PDF validation, upload and search passed")
     history = chat + "get-chat-history/" + src
     client.get("/logout")
@@ -116,6 +142,9 @@ def check(client):
     assert client.get(preview + "/3").status_code == 404
     assert client.post(chat + "chat", data=query).status_code == 404
     assert client.post(files + "get-user-old-files", data={"user_id": 1}).json() == []
+    assert client.get(chat + "overview/" + src).status_code == 404
+    own = client.post(files + "upload-file", files={"file": ("own.pdf", pdf_bytes)}).json()["src_id"]
+    assert client.post(chat + "chat", data=dict(data, src_id=own)).status_code == 404
     print("History persistence and account isolation passed")
 
 

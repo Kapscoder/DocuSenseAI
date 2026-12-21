@@ -1,6 +1,12 @@
 # DocuSenseAI
 
-Register an account, sign in, and upload a text-based PDF up to 10 MB. Local search returns matching passages with page numbers. Select a file in the sidebar to reopen its history.
+Register an account, sign in, and upload a PDF up to 10 MB. Local search returns matching passages with page numbers. Select a file in the sidebar to reopen its history.
+
+## Summaries, scans and comparisons
+
+The document summary selects up to four representative excerpts locally, with page links. Older uploads get summaries from their existing text. For new uploads, pages containing images and no selectable text use English OCR locally. Scans can take longer to process. Verify important details in the preview. Re-upload older files to index previously skipped scans.
+
+Upload files individually, open one, then use **Choose documents** to include up to four more. Try searching for "shipping deadline". Local search groups matches by document. AI mode can compare passages across the selected PDFs. Use D1, D2 and the other document numbers shown in the picker to refer to files. Each citation opens its own PDF. History stays with the open document and follow-ups use messages from the same selection.
 
 Local search uses BM25 to rank passages. Try searching for "shipping" and then asking "What is its deadline?" Simple follow-ups use keywords from a recent question in the same document. New answers include page buttons when sources are available. Select a button to read extracted text from that page. Long pages can have overlapping passages. Older saved answers keep their original formatting.
 
@@ -17,11 +23,12 @@ Run these commands in PowerShell from the project directory with Python 3.13.
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe setup_ocr.py
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 .\.venv\Scripts\python.exe main.py
 ```
 
-Open http://127.0.0.1:8000/register. Stop the server with Ctrl+C. After setup only the last command is needed. Restart after changing settings.
+Open http://127.0.0.1:8000/register. Stop the server with Ctrl+C. After setup only the last command is needed. Restart after changing settings. The OCR setup downloads and verifies Tesseract's English language model in the virtual environment. Repeat it if you recreate the environment. The smoke test uses this model on a generated scan.
 
 ## Local storage and configuration
 
