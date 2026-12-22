@@ -4,7 +4,7 @@ import math
 import re
 import sys
 from pathlib import Path
-from collections import Counter
+from collections import Counter, OrderedDict
 from functools import lru_cache
 from threading import Lock
 
@@ -134,11 +134,25 @@ def index_pdf(content, directory):
         store.save_local(str(directory))
 
 
+_CHUNKS_CACHE: OrderedDict[str, tuple[int, list]] = OrderedDict()
+_CHUNKS_CACHE_MAX = 16
+
+
 def read_chunks(directory):
     path = directory / "chunks.json"
     if not path.is_file():
         raise HTTPException(409, "Re-upload this PDF to use local search.")
-    return json.loads(path.read_text(encoding="utf8"))
+    key = str(path)
+    mtime = path.stat().st_mtime_ns
+    cached = _CHUNKS_CACHE.get(key)
+    if cached is not None and cached[0] == mtime:
+        _CHUNKS_CACHE.move_to_end(key)
+        return cached[1]
+    chunks = json.loads(path.read_text(encoding="utf8"))
+    _CHUNKS_CACHE[key] = (mtime, chunks)
+    if len(_CHUNKS_CACHE) > _CHUNKS_CACHE_MAX:
+        _CHUNKS_CACHE.popitem(last=False)
+    return chunks
 
 
 def keywords(text):
@@ -151,18 +165,20 @@ def ranked_chunks(chunks, query, topic="", limit=3):
     extra = keywords(topic) - terms
     if not terms or not chunks:
         return []
+    allowed = terms | extra
     frequencies = Counter()
     candidates = []
     total = 0
     for i, chunk in enumerate(chunks):
         words = _WORD_RE.findall(chunk["text"].casefold())
         total += len(words)
-        counts = Counter(w for w in words if w in terms or w in extra)
+        counts = Counter(w for w in words if w in allowed)
         frequencies.update(counts.keys())
         if not terms.isdisjoint(counts):
             candidates.append((i, len(words), counts))
 
     n = len(chunks)
+    total = max(1, total)
     weights = {word: math.log((n + 1) / (df + .5)) for word, df in frequencies.items()}
 
     def score(candidate):

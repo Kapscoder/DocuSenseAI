@@ -36,6 +36,7 @@ _FOLLOW_UP = re.compile(
     r"\b(it|its|that|this|these|those|they|them|their)\b|^(and|what about|how about|tell me more|explain more)\b",
     re.I,
 )
+_CITE_RE = re.compile(r"\[((?:D\d+ )?Page \d+)\]", re.I)
 
 
 def process_message(query, src_id, messages, extras=()):
@@ -107,7 +108,7 @@ def message_events(query, src_id, messages, extras=()):
             cited.append(source)
         return match[0]
 
-    content = re.sub(r"\[((?:D\d+ )?Page \d+)\]", check_label, answer, flags=re.I)
+    content = _CITE_RE.sub(check_label, answer)
     if multi:
         yield {"answer": {"content": content, "sources": cited, "extra_ids": extras}}
     else:
@@ -121,11 +122,15 @@ def retrieve(directory, query, topic):
     store = _load_faiss_store(directory)
     chunks = read_chunks(directory)
     search = f"{query}\nPrevious question: {topic}" if topic else query
-    # Older indexes stored only text. Recover page numbers from the saved chunks.
-    by_text = {c["text"]: c["page"] for c in chunks}
+    # Older indexes stored only text. Recover page numbers lazily from the saved chunks.
+    by_text = None
     passages = {}
     for doc in store.similarity_search(search, k=20):
-        page = doc.metadata.get("page") or by_text.get(doc.page_content)
+        page = doc.metadata.get("page")
+        if not page:
+            if by_text is None:
+                by_text = {c["text"]: c["page"] for c in chunks}
+            page = by_text.get(doc.page_content)
         if page:
             passages[page, doc.page_content] = None
     for chunk in ranked_chunks(chunks, query, topic, limit=5):

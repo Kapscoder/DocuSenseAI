@@ -97,6 +97,7 @@ async function loadLibrary() {
     else nav.textContent = 'Your uploaded PDFs will appear here.';
     if (!sid) return;
     if (!nav.querySelector('[aria-current]')) throw new Error('Document not found.');
+    const choiceFragment = document.createDocumentFragment();
     for (const file of files.sort((a,b) => Number(b.src_id === sid) - Number(a.src_id === sid))) {
       names.set(file.src_id, file.file_name);
       const row = document.createElement('label');
@@ -106,8 +107,9 @@ async function loadLibrary() {
       box.checked = file.src_id === sid;
       box.onchange = updateSelection;
       row.append(box, document.createElement('span'));
-      find('#choices').append(row);
+      choiceFragment.append(row);
     }
+    find('#choices').append(choiceFragment);
     conversation.hidden = false;
     input.disabled = true;
     statusLine.textContent = 'Loading conversation…';
@@ -224,7 +226,7 @@ find('.filter input').oninput = event => {
       group.hidden = true;
     } else {
       el.hidden = !el.textContent.toLowerCase().includes(term);
-      if (!el.hidden) group.hidden = false;
+      if (!el.hidden && group) group.hidden = false;
     }
   }
 };
@@ -278,7 +280,10 @@ async function openSource(page, id = previewId) {
   preview.hidden = false;
   view.setAttribute('aria-expanded', 'true');
   if (matchMedia('(max-width: 1050px)').matches) find('#close').focus();
-  URL.revokeObjectURL(imageUrl);
+  if (imageUrl) {
+    URL.revokeObjectURL(imageUrl);
+    imageUrl = '';
+  }
   sheet.textContent = 'Loading page…';
   try {
     if (!info.has(id)) info.set(id, await request('chat-handler/overview/' + encodeURIComponent(id)));
@@ -351,7 +356,7 @@ async function streamAnswer(query, bubble, extras) {
   if (response.status === 401) return location.replace('/login');
   if (!response.ok) throw new Error((await response.json()).detail || 'Unable to send question.');
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = '', content = '';
+  let buffer = '', content = '', started = false;
   while (true) {
     const {done, value} = await reader.read();
     if (done) throw new Error('Answer interrupted. Please retry.');
@@ -363,10 +368,13 @@ async function streamAnswer(query, bubble, extras) {
       if (event.answer) return event.answer;
       const follow = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90;
       content += event.delta;
-      bubble.removeAttribute('aria-hidden');
-      bubble.firstChild.className = '';
+      if (!started) {
+        started = true;
+        bubble.removeAttribute('aria-hidden');
+        bubble.firstChild.className = '';
+        statusLine.textContent = 'Writing answer…';
+      }
       bubble.firstChild.textContent = content;
-      statusLine.textContent = 'Writing answer…';
       if (follow) messages.scrollTop = messages.scrollHeight;
     }
   }
