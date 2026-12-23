@@ -150,7 +150,7 @@ header span {margin-left:auto;white-space:nowrap;font-size:13px;font-weight:600;
 #drop p {font-size:14px;margin:8px 0 24px}
 #browse {margin:auto;padding:0 30px}
 small {display:block;margin:18px auto 0;color:var(--muted);text-align:center;line-height:1.5}
-#messages {overflow:auto;flex:1;padding:36px max(5%, (100% - 800px)/2);color:var(--muted);text-align:center;scroll-behavior:smooth}
+#messages {overflow:auto;flex:1;padding:36px max(5%, (100% - 800px)/2);color:var(--muted);text-align:center}
 #messages::-webkit-scrollbar {width:6px}
 #messages::-webkit-scrollbar-thumb {background:#cfd7e4;border-radius:99px}
 article {
@@ -179,7 +179,11 @@ article button {
 }
 article button:hover {background:#eef3ff;color:var(--blue)}
 article .bx {font-size:16px}
-article .citation {background:#eef3ff;color:var(--blue);border:0;border-radius:8px;padding:6px 10px;margin-right:6px;cursor:pointer}
+article .citation {
+  background:#eef3ff;color:var(--blue);border:0;border-radius:8px;padding:6px 10px;margin-right:6px;cursor:pointer;
+  transition:background .16s var(--ease),transform .16s var(--ease);
+}
+article .citation:hover {transform:translateY(-1px)}
 .compose {width:min(90%,800px);margin:0 auto 24px}
 .compose form {
   display:flex;align-items:end;gap:10px;background:white;border:1px solid var(--line);
@@ -222,20 +226,21 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 }
 
 /* Reading workspace */
-.workspace {--surface:white;--canvas:#f5f7fc;--ink:#162743;background:var(--canvas);color:var(--ink)}
+.workspace {--surface:white;--canvas:#f5f7fc;--ink:#162743;background:var(--canvas);color:var(--ink);transition:background .22s var(--ease),color .22s var(--ease)}
 .workspace.dark {color-scheme:dark;--surface:#19253b;--canvas:#101a2b;--line:#33435d;--ink:#edf3ff;--muted:#afbed6}
 .workspace aside {gap:16px;flex-shrink:0}
 .filter,#theme {display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:14px;color:#e2ecff}
-.filter {border:1px solid #ffffff30;border-radius:10px;background:#ffffff0a}
-.filter:focus-within {border-color:#86b5ff}
+.filter {border:1px solid #ffffff30;border-radius:10px;background:#ffffff0a;transition:border-color .18s var(--ease),background .18s var(--ease)}
+.filter:focus-within {border-color:#86b5ff;background:#ffffff12}
 .filter input {width:100%;min-width:0;border:0;background:none;outline:none;color:white}
 .filter input::placeholder {color:#b5c5e1}
-#theme:hover {background:#ffffff14;border-radius:8px}
-#view,.tools button {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;border-radius:8px;min-height:34px;padding:0 8px}
+#theme {border-radius:8px;transition:background .18s var(--ease)}
+#theme:hover {background:#ffffff14}
+#view,.tools button {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;border-radius:8px;min-height:34px;padding:0 8px;transition:background .16s var(--ease),color .16s var(--ease)}
 #view {white-space:nowrap;border:1px solid var(--line)}
 #view[aria-expanded=true],.tools button:hover {color:#2454cf;background:#e6eeff}
 #panes {display:flex;flex:1;min-height:0}
-#preview {display:flex;flex-direction:column;width:49%;min-width:360px;border-left:1px solid var(--line)}
+#preview {display:flex;flex-direction:column;width:49%;min-width:360px;border-left:1px solid var(--line);animation:fadeUp .22s var(--ease)}
 .tools {display:flex;align-items:center;justify-content:space-between;gap:2px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
 .tools label {white-space:nowrap}
 #page {width:52px;border-radius:6px;padding:5px 2px;text-align:center;background:var(--canvas);border:1px solid var(--line)}
@@ -243,14 +248,18 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 #sheet img,#sheet div {display:block;margin:auto;background:white;box-shadow:0 4px 16px #122c531c}
 #sheet img {width:var(--zoom,100%)}
 #sheet div {padding:7%;line-height:1.6;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--zoom,100%);color:#182640}
-.workspace header,.tools,.workspace #drop,.workspace .compose form,.workspace #prompts button,.workspace article.ai {background:var(--surface);color:var(--ink)}
+.workspace header,.tools,.workspace #drop,.workspace .compose form,.workspace #prompts button,.workspace article.ai {background:var(--surface);color:var(--ink);transition:background .22s var(--ease),color .22s var(--ease),border-color .22s var(--ease)}
 .workspace textarea {background:transparent}
 .dark #sheet {background:#0b1322;color:#c7d5ef}
 .dark [role=status] {color:#acc5ff}
+.dark header span,.dark #count,.dark .overview button {background:#24395c;color:#cfe0ff;border-color:#354f7a}
 .dark article .citation {background:#284269;color:#d8e6ff}
+.dark article .citation:hover,.dark #view[aria-expanded=true],.dark .tools button:hover,.dark article button:hover {background:#314f7d;color:#eef4ff}
+.dark article.ai div code {background:#24344f;color:#c8dcff}
+.dark #prompts button:hover {background:#24344f;border-color:#4b6ba0;color:#b8d1ff}
+.dark .scanWarning {background:#3a2d12;color:#ffd98e}
 #drop progress {display:block;margin:18px auto 0;width:min(85%,300px);accent-color:var(--blue)}
 #start h1 {font-size:clamp(28px,4vw,40px);letter-spacing:-.045em}
-#messages {scroll-behavior:auto}
 @media(min-width:801px) and (max-width:1280px) {
   .workspace aside {width:234px;padding:22px 12px}
 }
@@ -273,7 +282,7 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 #choices legend {font-size:13px;color:var(--muted);margin-bottom:6px}
 #choices label {display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 0;overflow-wrap:anywhere}
 #choices input {accent-color:var(--blue)}
-.overview {border:1px solid var(--line);border-radius:16px;text-align:left;padding:16px 18px;margin-bottom:20px;line-height:1.65;overflow-wrap:anywhere}
+.overview {border:1px solid var(--line);border-radius:16px;text-align:left;padding:16px 18px;margin-bottom:20px;line-height:1.65;overflow-wrap:anywhere;box-shadow:0 4px 16px #15264d08;animation:fadeUp .3s var(--ease)}
 .overview p {margin:12px 0}
 .overview button {margin:0 4px 0 0;font-weight:600}
 article.user small {color:white;text-align:left;margin:0 0 6px;font-size:12px}

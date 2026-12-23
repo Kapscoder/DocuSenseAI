@@ -232,8 +232,14 @@ find('.filter input').oninput = event => {
 };
 
 const preview = find('#preview');
+const previewName = find('#previewName');
 const sheet = find('#sheet');
 const view = find('#view');
+const pageInput = find('#page');
+const totalEl = find('#total');
+const prevBtn = find('#prev');
+const nextBtn = find('#next');
+const textModeBtn = find('#textMode');
 let currentPage = 1, total = 1, zoom = 100, textMode = false, legacy = false;
 let pending, imageUrl;
 
@@ -245,10 +251,10 @@ function closePreview() {
 }
 find('#close').onclick = closePreview;
 view.onclick = () => preview.hidden ? openSource(currentPage) : closePreview();
-find('#prev').onclick = () => openSource(currentPage - 1);
-find('#next').onclick = () => openSource(currentPage + 1);
-find('#page').onchange = event => openSource(Math.max(1, Math.min(total, Math.trunc(+event.target.value))));
-find('#textMode').onclick = () => {
+prevBtn.onclick = () => openSource(currentPage - 1);
+nextBtn.onclick = () => openSource(currentPage + 1);
+pageInput.onchange = event => openSource(Math.max(1, Math.min(total, Math.trunc(+event.target.value))));
+textModeBtn.onclick = () => {
   textMode = !textMode;
   openSource(currentPage);
 };
@@ -263,13 +269,13 @@ document.addEventListener('keydown', event => {
 });
 
 function pageControls() {
-  find('#page').value = currentPage;
-  find('#page').max = total;
-  find('#total').textContent = '/ ' + total;
-  find('#prev').disabled = currentPage <= 1;
-  find('#next').disabled = currentPage >= total;
-  find('#textMode').hidden = legacy;
-  find('#textMode').textContent = textMode ? 'PDF' : 'Text';
+  pageInput.value = currentPage;
+  pageInput.max = total;
+  totalEl.textContent = '/ ' + total;
+  prevBtn.disabled = currentPage <= 1;
+  nextBtn.disabled = currentPage >= total;
+  textModeBtn.hidden = legacy;
+  textModeBtn.textContent = textMode ? 'PDF' : 'Text';
 }
 
 async function openSource(page, id = previewId) {
@@ -293,7 +299,7 @@ async function openSource(page, id = previewId) {
       legacy = textMode = info.get(id).text_only;
       total = info.get(id).page_count;
     }
-    find('#previewName').textContent = names.get(id);
+    previewName.textContent = names.get(id);
     pageControls();
     const route = textMode ? 'chat-handler/source/' : 'file-handler/preview/';
     const response = await fetch('/api/' + route + encodeURIComponent(id) + '/' + page, {signal});
@@ -404,11 +410,13 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
       item.append(button);
     }
     const copy = document.createElement('button');
+    copy.type = 'button';
     copy.innerHTML = '<i class="bx bx-copy"></i> Copy';
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(content);
-        copy.textContent = 'Copied';
+        copy.innerHTML = '<i class="bx bx-check"></i> Copied';
+        setTimeout(() => { copy.innerHTML = '<i class="bx bx-copy"></i> Copy'; }, 1600);
       } catch {
         copy.textContent = 'Select the text to copy';
       }
