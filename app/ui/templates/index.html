@@ -39,6 +39,7 @@
         <fieldset id="choices"><legend>Include up to 5 PDFs. History stays with the open PDF.</legend></fieldset>
       </details>
       <div id="messages" role="log" aria-label="Conversation"></div>
+      <button id="scrollBottom" type="button" hidden aria-label="Scroll to latest message"><i class="bx bx-down-arrow-alt"></i></button>
       <div class="compose">
         {% if not local %}
         <div id="prompts">
@@ -60,6 +61,7 @@
         <label>Page <input id="page" type="number" min="1" value="1" aria-label="Page number"> <span id="total"></span></label>
         <button id="next" aria-label="Next page"><i class="bx bx-chevron-right"></i></button>
         <button id="smaller" aria-label="Zoom out">−</button>
+        <button id="zoomLevel" type="button" title="Reset zoom" aria-label="Reset zoom to 100%">100%</button>
         <button id="larger" aria-label="Zoom in">+</button>
         <button id="textMode">Text</button>
         <button id="close" aria-label="Close preview"><i class="bx bx-x"></i></button>

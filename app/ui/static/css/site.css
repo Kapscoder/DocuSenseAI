@@ -172,6 +172,10 @@ article.ai div ul,article.ai div ol {margin:6px 0 10px;padding-left:20px}
 article.ai div code {background:#f0f4fc;color:#1d3a8a;padding:2px 6px;border-radius:5px;font-size:.9em}
 article.ai div pre {background:#0f1b38;color:#e6eefc;padding:12px 14px;border-radius:10px;margin:10px 0}
 article.ai div pre code {background:none;color:inherit;padding:0}
+article.ai div blockquote {margin:10px 0;padding:6px 14px;border-left:3px solid var(--blue);background:#f5f8ff;border-radius:0 8px 8px 0;color:#2c3f62}
+article.ai div table {border-collapse:collapse;margin:10px 0;font-size:14px;max-width:100%}
+article.ai div th,article.ai div td {border:1px solid var(--line);padding:7px 11px;text-align:left}
+article.ai div th {background:#f2f5fc;font-weight:600}
 article pre,article table {overflow:auto;display:block}
 article button {
   display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;margin-top:12px;
@@ -256,8 +260,20 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 .dark article .citation {background:#284269;color:#d8e6ff}
 .dark article .citation:hover,.dark #view[aria-expanded=true],.dark .tools button:hover,.dark article button:hover {background:#314f7d;color:#eef4ff}
 .dark article.ai div code {background:#24344f;color:#c8dcff}
+.dark article.ai div blockquote {background:#20304a;color:#d6e3fa}
+.dark article.ai div th {background:#21324d}
 .dark #prompts button:hover {background:#24344f;border-color:#4b6ba0;color:#b8d1ff}
 .dark .scanWarning {background:#3a2d12;color:#ffd98e}
+#conversation {position:relative}
+#scrollBottom {
+  position:absolute;right:max(5%, (100% - 800px)/2);bottom:112px;width:38px;height:38px;border-radius:50%;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  box-shadow:0 6px 18px #15264d1a;display:grid;place-items:center;z-index:1;
+  animation:fadeUp .2s var(--ease);transition:transform .16s var(--ease),border-color .16s var(--ease);
+}
+#scrollBottom:hover {transform:translateY(-2px);border-color:var(--blue);color:var(--blue)}
+#zoomLevel {min-width:48px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.filter-empty {color:#8fa8dc;font-size:13px;padding:12px 10px;text-align:center}
 #drop progress {display:block;margin:18px auto 0;width:min(85%,300px);accent-color:var(--blue)}
 #start h1 {font-size:clamp(28px,4vw,40px);letter-spacing:-.045em}
 @media(min-width:801px) and (max-width:1280px) {

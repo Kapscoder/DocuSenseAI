@@ -150,7 +150,11 @@ async function loadLibrary() {
 }
 
 
-browse.onclick = () => find('#file').click();
+browse.onclick = event => {
+  event.stopPropagation();
+  find('#file').click();
+};
+drop.onclick = () => find('#file').click();
 find('#file').onchange = event => {
   // Resetting the picker clears its live FileList. Keep the selection for validation.
   const files = Array.from(event.target.files);
@@ -219,15 +223,32 @@ find('#theme').onclick = () => {
 };
 find('.filter input').oninput = event => {
   const term = event.target.value.trim().toLowerCase();
-  let group;
-  for (const el of find('nav').children) {
+  const nav = find('nav');
+  let group, visible = 0;
+  for (const el of nav.children) {
+    if (el.classList.contains('filter-empty')) continue;
     if (el.tagName === 'H2') {
       group = el;
       group.hidden = true;
     } else {
       el.hidden = !el.textContent.toLowerCase().includes(term);
-      if (!el.hidden && group) group.hidden = false;
+      if (!el.hidden) {
+        visible++;
+        if (group) group.hidden = false;
+      }
     }
+  }
+  let empty = nav.querySelector('.filter-empty');
+  if (!visible && term) {
+    if (!empty) {
+      empty = document.createElement('p');
+      empty.className = 'filter-empty';
+      empty.textContent = 'No matching documents';
+      nav.append(empty);
+    }
+    empty.hidden = false;
+  } else if (empty) {
+    empty.hidden = true;
   }
 };
 
@@ -259,13 +280,25 @@ textModeBtn.onclick = () => {
   openSource(currentPage);
 };
 function resizePage(amount) {
-  zoom = Math.min(250, Math.max(60, zoom + amount));
+  zoom = amount === 0 ? 100 : Math.min(250, Math.max(60, zoom + amount));
   sheet.style.setProperty('--zoom', zoom + '%');
+  find('#zoomLevel').textContent = zoom + '%';
 }
 find('#larger').onclick = () => resizePage(20);
 find('#smaller').onclick = () => resizePage(-20);
+find('#zoomLevel').onclick = () => resizePage(0);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !preview.hidden && !workspace.classList.contains('open')) closePreview();
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    if (matchMedia('(max-width: 800px)').matches) toggleLibrary(true);
+    find('.filter input').focus();
+    return;
+  }
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (!preview.hidden && event.key === 'ArrowLeft' && !prevBtn.disabled) openSource(currentPage - 1);
+  if (!preview.hidden && event.key === 'ArrowRight' && !nextBtn.disabled) openSource(currentPage + 1);
 });
 
 function pageControls() {
@@ -426,9 +459,16 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
   return item;
 }
 
+const scrollBtn = find('#scrollBottom');
+messages.addEventListener('scroll', () => {
+  const nearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
+  scrollBtn.hidden = nearBottom;
+});
+scrollBtn.onclick = () => messages.scrollTo({top: messages.scrollHeight, behavior: 'smooth'});
+
 function showMessage(msg) {
   messages.append(buildMessage(msg));
-  messages.scrollTop = messages.scrollHeight;
+  messages.scrollTo({top: messages.scrollHeight, behavior: 'smooth'});
 }
 
 input.oninput = () => {
