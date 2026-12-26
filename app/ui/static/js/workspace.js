@@ -253,6 +253,8 @@ find('.filter input').oninput = event => {
 };
 
 const preview = find('#preview');
+const divider = find('#divider');
+const panes = find('#panes');
 const previewName = find('#previewName');
 const sheet = find('#sheet');
 const view = find('#view');
@@ -267,7 +269,9 @@ let pending, imageUrl;
 function closePreview() {
   pending?.abort();
   preview.hidden = true;
+  divider.hidden = true;
   view.setAttribute('aria-expanded', 'false');
+  for (const btn of messages.querySelectorAll('.citation.active')) btn.classList.remove('active');
   view.focus();
 }
 find('#close').onclick = closePreview;
@@ -301,6 +305,25 @@ document.addEventListener('keydown', event => {
   if (!preview.hidden && event.key === 'ArrowRight' && !nextBtn.disabled) openSource(currentPage + 1);
 });
 
+divider.onpointerdown = event => {
+  event.preventDefault();
+  divider.classList.add('dragging');
+  divider.setPointerCapture(event.pointerId);
+  const move = e => {
+    const rect = panes.getBoundingClientRect();
+    const pct = Math.min(70, Math.max(28, ((rect.right - e.clientX) / rect.width) * 100));
+    panes.style.setProperty('--preview-width', pct.toFixed(1) + '%');
+  };
+  const stop = () => {
+    divider.classList.remove('dragging');
+    divider.removeEventListener('pointermove', move);
+    divider.removeEventListener('pointerup', stop);
+  };
+  divider.addEventListener('pointermove', move);
+  divider.addEventListener('pointerup', stop);
+};
+divider.ondblclick = () => panes.style.removeProperty('--preview-width');
+
 function pageControls() {
   pageInput.value = currentPage;
   pageInput.max = total;
@@ -317,7 +340,11 @@ async function openSource(page, id = previewId) {
   const {signal} = pending;
   currentPage = page;
   preview.hidden = false;
+  divider.hidden = false;
   view.setAttribute('aria-expanded', 'true');
+  for (const btn of messages.querySelectorAll('.citation')) {
+    btn.classList.toggle('active', Number(btn.dataset.page) === page && btn.dataset.srcId === id);
+  }
   if (matchMedia('(max-width: 1050px)').matches) find('#close').focus();
   if (imageUrl) {
     URL.revokeObjectURL(imageUrl);
@@ -437,6 +464,9 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
     for (const {page, src_id} of sources || pages.map(page => ({page, src_id:sid}))) {
       const button = document.createElement('button');
       button.className = 'citation';
+      button.dataset.page = String(page);
+      button.dataset.srcId = src_id;
+      if (!preview.hidden && currentPage === page && previewId === src_id) button.classList.add('active');
       button.textContent = (sources ? 'D' + ([sid,...extra_ids].indexOf(src_id)+1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
       button.setAttribute('aria-controls', 'preview');
       button.onclick = () => openSource(page, src_id);

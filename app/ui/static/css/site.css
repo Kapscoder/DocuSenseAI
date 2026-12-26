@@ -238,13 +238,19 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 .filter:focus-within {border-color:#86b5ff;background:#ffffff12}
 .filter input {width:100%;min-width:0;border:0;background:none;outline:none;color:white}
 .filter input::placeholder {color:#b5c5e1}
+.filter kbd {font:inherit;font-size:11px;font-weight:600;color:#9eb5e0;background:#ffffff14;border:1px solid #ffffff24;border-radius:5px;padding:2px 6px;white-space:nowrap;flex-shrink:0}
+.filter:focus-within kbd,.filter input:not(:placeholder-shown) + kbd {display:none}
 #theme {border-radius:8px;transition:background .18s var(--ease)}
 #theme:hover {background:#ffffff14}
 #view,.tools button {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;border-radius:8px;min-height:34px;padding:0 8px;transition:background .16s var(--ease),color .16s var(--ease)}
 #view {white-space:nowrap;border:1px solid var(--line)}
 #view[aria-expanded=true],.tools button:hover {color:#2454cf;background:#e6eeff}
 #panes {display:flex;flex:1;min-height:0}
-#preview {display:flex;flex-direction:column;width:49%;min-width:360px;border-left:1px solid var(--line);animation:fadeUp .22s var(--ease)}
+#divider {width:6px;cursor:col-resize;background:transparent;position:relative;flex-shrink:0;transition:background .16s var(--ease)}
+#divider::after {content:"";position:absolute;inset:0 2px;background:var(--line);transition:background .16s var(--ease)}
+#divider:hover::after,#divider.dragging::after {background:var(--blue)}
+#preview[hidden] {display:none}
+#preview {display:flex;flex-direction:column;width:var(--preview-width,49%);min-width:320px;max-width:70%;animation:fadeUp .22s var(--ease)}
 .tools {display:flex;align-items:center;justify-content:space-between;gap:2px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
 .tools label {white-space:nowrap}
 #page {width:52px;border-radius:6px;padding:5px 2px;text-align:center;background:var(--canvas);border:1px solid var(--line)}
@@ -258,6 +264,8 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 .dark [role=status] {color:#acc5ff}
 .dark header span,.dark #count,.dark .overview button {background:#24395c;color:#cfe0ff;border-color:#354f7a}
 .dark article .citation {background:#284269;color:#d8e6ff}
+article .citation.active {background:var(--blue);color:white}
+.dark article .citation.active {background:var(--blue);color:white}
 .dark article .citation:hover,.dark #view[aria-expanded=true],.dark .tools button:hover,.dark article button:hover {background:#314f7d;color:#eef4ff}
 .dark article.ai div code {background:#24344f;color:#c8dcff}
 .dark article.ai div blockquote {background:#20304a;color:#d6e3fa}
@@ -280,7 +288,8 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
   .workspace aside {width:234px;padding:22px 12px}
 }
 @media(max-width:1050px) {
-  #preview {position:fixed;inset:0;width:100%;min-width:0;background:var(--surface);z-index:3}
+  #divider {display:none}
+  #preview {position:fixed;inset:0;width:100%;min-width:0;max-width:none;background:var(--surface);z-index:3}
 }
 @media(max-width:570px) {
   header span {display:none}
