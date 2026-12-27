@@ -36,7 +36,7 @@ _FOLLOW_UP = re.compile(
     r"\b(it|its|that|this|these|those|they|them|their)\b|^(and|what about|how about|tell me more|explain more)\b",
     re.I,
 )
-_CITE_RE = re.compile(r"\[((?:D\d+ )?Page \d+)\]", re.I)
+_CITE_RE = re.compile(r"\[((?:D\d+\s+)?Page\s+\d+)\]", re.I)
 
 
 def process_message(query, src_id, messages, extras=()):
@@ -106,12 +106,13 @@ def message_events(query, src_id, messages, extras=()):
     cited = []
 
     def check_label(match):
-        source = labels.get(match[1].lower())
+        canonical = " ".join(match[1].split())
+        source = labels.get(canonical.lower())
         if not source:
             return "[unverified source]"
         if source not in cited:
             cited.append(source)
-        return match[0]
+        return f"[{canonical}]"
 
     content = _CITE_RE.sub(check_label, answer)
     if multi:

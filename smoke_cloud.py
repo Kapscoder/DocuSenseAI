@@ -41,7 +41,7 @@ try:
             answer=client.post(chat+"chat",data=payload)
         else:
             with patch.object(chat_processor,"get_llm") as llm:
-                llm.return_value.stream.return_value=[SimpleNamespace(content="42 apple trees [Page 1]")]
+                llm.return_value.stream.return_value=[SimpleNamespace(content="42 apple trees [Page\u202f1]")]
                 answer=client.post(chat+"chat",data=payload)
         assert answer.status_code==200 and "42" in answer.json()["content"] and 1 in answer.json()["pages"]
         assert client.get(chat+"get-chat-history/"+src).json()["messages"][-1]["content"]==answer.json()["content"]

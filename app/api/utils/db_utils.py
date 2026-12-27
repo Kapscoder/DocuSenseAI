@@ -5,6 +5,7 @@ from datetime import date, datetime
 from fastapi import HTTPException
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.pool import NullPool
+from sqlalchemy.engine import make_url
 from app.config import DATA, ROOT, DB_BACKEND
 
 backend = DB_BACKEND
@@ -13,7 +14,7 @@ if backend == "sqlite":
 elif backend == "postgres":
     database_url = os.getenv("DATABASE_URL")
     if database_url:
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
+        database_url = make_url(database_url).set(drivername="postgresql+psycopg2")
     else:
         database_url = URL.create(
             "postgresql+psycopg2", username=os.environ["DB_USER"],
