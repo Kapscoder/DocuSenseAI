@@ -75,7 +75,12 @@ def message_events(query, src_id, messages, extras=()):
     from groq import APIError
     passages, labels = [], {}
     for number, doc in enumerate(ids, 1):
-        docs = retrieve(VECTOR_DB / doc, query, topic)
+        if SEARCH_MODE == "rag":
+            from langchain_core.documents import Document
+            docs = [Document(page_content=c["text"], metadata={"page": c["page"]})
+                    for c in ranked_chunks(read_chunks(VECTOR_DB / doc), query, topic, limit=5)]
+        else:
+            docs = retrieve(VECTOR_DB / doc, query, topic)
         for match in docs[:2 if multi else 5]:
             page = match.metadata["page"]
             label = f"D{number} Page {page}" if multi else f"Page {page}"

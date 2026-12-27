@@ -11,7 +11,8 @@ from threading import Lock
 import pymupdf
 from fastapi import HTTPException
 from langchain_core.embeddings import Embeddings
-from app.config import DATA, SEARCH_MODE
+from app.config import DATA, SEARCH_MODE, DOCUMENT_STORAGE
+from app.api.utils.db_utils import read_document_asset, has_document_asset
 
 VECTOR_DB = DATA / "vectorDB"
 pdf_lock = Lock()
@@ -104,6 +105,8 @@ def summarize(chunks):
 
 
 def overview(directory):
+    if DOCUMENT_STORAGE == "database":
+        return read_document_asset(directory.name, "overview_json")
     path = directory / "overview.json"
     if path.is_file():
         return json.loads(path.read_text(encoding="utf8"))
@@ -111,7 +114,7 @@ def overview(directory):
     return {"summary": summarize(chunks), "page_count": max((c["page"] for c in chunks), default=1)}
 
 
-def index_pdf(content, directory):
+def extract_pdf_data(content):
     if not content.startswith(b"%PDF-"):
         raise HTTPException(400, "Select a valid PDF.")
     try:
@@ -124,8 +127,13 @@ def index_pdf(content, directory):
     splitter = _text_splitter()
     chunks = [{"page": n, "text": part} for n, page in enumerate(pages, 1)
               for part in splitter.split_text(page)]
-    (directory / "chunks.json").write_text(json.dumps(chunks), encoding="utf8")
     info = dict(summary=summarize(chunks), page_count=len(pages), ocr_pages=scanned, skipped_pages=skipped)
+    return chunks, info
+
+
+def index_pdf(content, directory):
+    chunks, info = extract_pdf_data(content)
+    (directory / "chunks.json").write_text(json.dumps(chunks), encoding="utf8")
     (directory / "overview.json").write_text(json.dumps(info), encoding="utf8")
     if SEARCH_MODE == "semantic":
         from langchain_community.vectorstores import FAISS
@@ -139,6 +147,8 @@ _CHUNKS_CACHE_MAX = 16
 
 
 def read_chunks(directory):
+    if DOCUMENT_STORAGE == "database":
+        return read_document_asset(directory.name, "chunks_json")
     path = directory / "chunks.json"
     if not path.is_file():
         raise HTTPException(409, "Re-upload this PDF to use local search.")

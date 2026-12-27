@@ -5,7 +5,8 @@ import logging
 from fastapi.responses import StreamingResponse
 from app.api.processor.chat_processor import process_message, message_events
 from app.api.services.vector_db_manager import VECTOR_DB, read_chunks, overview
-from app.api.utils.db_utils import append_chat, get_chat_history, verify_document_owner
+from app.api.utils.db_utils import append_chat, get_chat_history, verify_document_owner, has_document_asset
+from app.config import DOCUMENT_STORAGE
 from app.api.utils.session_utils import get_session_user_id
 
 router = APIRouter()
@@ -58,15 +59,15 @@ def source(src_id: UUID, page: int, user_id: int = Depends(get_session_user_id))
 def document_info(src_id: UUID, user_id: int = Depends(get_session_user_id)):
     verify_document_owner(str(src_id), user_id)
     directory = VECTOR_DB / str(src_id)
-    return dict(overview(directory), text_only=not (directory / "original.pdf").is_file())
+    return dict(overview(directory), text_only=not (has_document_asset(str(src_id)) if DOCUMENT_STORAGE == "database" else (directory / "original.pdf").is_file()))
 
 
 @router.get("/get-chat-history/{src_id}")
 def history(src_id: UUID, user_id: int = Depends(get_session_user_id)):
     messages = get_chat_history(str(src_id), user_id)
     directory = VECTOR_DB / str(src_id)
-    legacy = not (directory / "original.pdf").is_file()
-    result = {"messages": messages, "text_only": legacy}
-    if (directory / "chunks.json").is_file():
+    stored = has_document_asset(str(src_id)) if DOCUMENT_STORAGE == "database" else (directory / "original.pdf").is_file()
+    result = {"messages": messages, "text_only": not stored}
+    if stored or (DOCUMENT_STORAGE == "filesystem" and (directory / "chunks.json").is_file()):
         result.update(overview(directory))
     return result

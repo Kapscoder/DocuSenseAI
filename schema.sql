@@ -11,3 +11,10 @@ CREATE TABLE IF NOT EXISTS file_uploads (
     src_id TEXT UNIQUE NOT NULL,
     chat_history TEXT NOT NULL DEFAULT '[]'
 );
+
+CREATE TABLE IF NOT EXISTS document_assets (
+    src_id TEXT PRIMARY KEY REFERENCES file_uploads(src_id) ON DELETE CASCADE,
+    original_pdf BYTEA NOT NULL,
+    chunks_json TEXT NOT NULL,
+    overview_json TEXT NOT NULL
+);

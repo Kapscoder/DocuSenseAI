@@ -24,7 +24,7 @@
       <div id="drop">
         <i class="bx bx-cloud-upload"></i>
         <strong>Drag and drop your PDF here</strong>
-        <p>One PDF up to 10 MB · English OCR for scanned pages</p>
+        <p>One PDF up to {{ upload_limit }} MB · English OCR for scanned pages</p>
         <input type="file" id="file" accept=".pdf,application/pdf" hidden>
         <button class="primary" id="browse">Choose PDF</button>
         <progress hidden aria-label="Upload progress" max="100"></progress>

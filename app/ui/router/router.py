@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader
-from app.config import ROOT, SEARCH_MODE
+from app.config import ROOT, SEARCH_MODE, ON_VERCEL
 from app.api.utils.session_utils import get_session_user_id, SESSION_COOKIE
 
 ui_router = APIRouter()
@@ -31,7 +31,7 @@ def index(request: Request):
     notice = ("Local search returns matching passages from your PDF. AI answers are off."
               if SEARCH_MODE == "local" else "Questions, recent chat and relevant PDF passages are sent to Groq.")
     return templates.get_template("index.html").render(
-        placeholder=placeholder, notice=notice, user_id=user_id, mode=SEARCH_MODE.title()
+        placeholder=placeholder, notice=notice, user_id=user_id, mode=SEARCH_MODE.title(), upload_limit=4 if ON_VERCEL else 10
     )
 
 

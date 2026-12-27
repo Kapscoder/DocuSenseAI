@@ -1,6 +1,6 @@
 # DocuSenseAI
 
-Register an account, sign in, and upload a PDF up to 10 MB. Local search returns matching passages with page numbers. Select a file in the sidebar to reopen its history.
+Register an account, sign in, and upload a PDF up to 10 MB locally or 4 MB on Vercel. Local search returns matching passages with page numbers. Select a file in the sidebar to reopen its history.
 
 ## Summaries, scans and comparisons
 
@@ -44,7 +44,7 @@ Create a database and apply schema.sql to a new database using psql or pgAdmin. 
 
 ## Optional AI answers
 
-Set SEARCH_MODE=semantic and supply a valid GROQ_API_KEY and GROQ_MODEL in .env. Restart and upload the document again if it was indexed in local mode. The first upload and question require network access to download FastEmbed and FlashRank models. The app combines keyword and vector matches and reranks them locally. Groq receives the question, retrieved text and up to six recent messages from the same document (800 characters each). Only use documents and conversations you are authorized to share. Local mode sends no questions or passages to Groq.
+Install `requirements-semantic.txt` for local FAISS/FastEmbed/FlashRank mode. Set SEARCH_MODE=semantic and supply a valid GROQ_API_KEY and GROQ_MODEL in .env. Restart and upload the document again if it was indexed in local mode. The first upload and question require network access to download FastEmbed and FlashRank models. The app combines keyword and vector matches and reranks them locally. Groq receives the question, retrieved text and up to six recent messages from the same document (800 characters each). Only use documents and conversations you are authorized to share. Local mode sends no questions or passages to Groq.
 
 AI page buttons correspond to page labels cited by the model and present in the retrieved passages. Check the page text to verify the claim.
 
@@ -56,3 +56,11 @@ AI page buttons correspond to page labels cited by the model and present in the 
 ```
 
 The smoke test uses a temporary SQLite database and a generated sample PDF. It checks authentication, upload validation, ranking, follow-ups, citations, saved history and isolation between two accounts. It simulates vector search, reranking and Groq responses. It does not call Groq or PostgreSQL.
+
+## Deploy to Vercel with Neon PostgreSQL
+
+Set these environment variables in Vercel (Production and Preview as appropriate): `DB_BACKEND=postgres`, `DATABASE_URL` (Neon connection URI with TLS), `DOCUMENT_STORAGE=database`, `SEARCH_MODE=rag`, `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-20b`, and a stable random `SECRET_KEY`. Keep secrets outside Git. On first request the app creates missing tables idempotently; existing rows are not deleted or migrated. Use a separate database for DocuSense.
+
+Cloud mode stores PDF bytes, extracted chunks, summaries, user accounts, and chats in PostgreSQL. Retrieval uses BM25 plus live Groq generation with page citations; local semantic mode remains optional and uses FAISS. No filesystem persistence is assumed. Vercel accepts PDFs up to 4 MB; scanned PDF OCR requires locally installed Tesseract data and may be unavailable on Vercel. No MongoDB needed. Use only documents authorized to be sent to Groq.
+
+`python smoke_cloud.py` checks database-backed document storage and ownership using a temporary SQLite database; `python smoke_cloud.py --hosted` exercises the configured hosted database and real Groq with a generated synthetic PDF.

@@ -1,0 +1,5 @@
+-r requirements.txt
+langchain-community>=0.3.27,<0.4
+faiss-cpu>=1.10,<2
+fastembed>=0.6,<1
+flashrank>=0.2.10,<0.3
