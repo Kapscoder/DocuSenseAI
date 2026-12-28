@@ -137,7 +137,11 @@ async function loadLibrary() {
       messages.append(msgFragment);
       messages.scrollTop = messages.scrollHeight;
     } else if (!messages.children.length) {
-      messages.textContent = find('#prompts') ? 'Your PDF is ready. Ask a question below.' : 'Your PDF is ready. Enter keywords below to find matching passages.';
+      const empty = document.createElement('div');
+      empty.className = 'empty-chat';
+      empty.innerHTML = '<i class="bx bx-message-square-dots"></i><p></p>';
+      empty.querySelector('p').textContent = find('#prompts') ? 'Your PDF is ready. Ask a question below.' : 'Your PDF is ready. Enter keywords below to find matching passages.';
+      messages.append(empty);
     }
     statusLine.textContent = '';
     input.disabled = false;
@@ -507,7 +511,7 @@ input.oninput = () => {
 };
 for (const button of document.querySelectorAll('#prompts button')) {
   button.onclick = () => {
-    input.value = button.textContent;
+    input.value = button.textContent.trim();
     input.oninput();
     input.focus();
   };
@@ -532,7 +536,7 @@ input.form.onsubmit = async event => {
   event.preventDefault();
   const query = input.value.trim();
   if (!query || input.disabled) return;
-  if (!messages.children.length) messages.replaceChildren();
+  if (!messages.children.length || messages.querySelector('.empty-chat')) messages.replaceChildren();
   const extras = selected().slice(1);
   find('#selection').open = false;
   find('#choices').disabled = true;
