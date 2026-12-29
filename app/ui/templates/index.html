@@ -42,50 +42,52 @@
       <small>Original PDFs are saved on this server for preview. {{ notice }}</small>
     </div>
     <div id="panes" hidden>
-    <section id="conversation" hidden>
-      <details id="selection">
-        <summary><i class="bx bx-folder-open"></i> Choose documents <span id="count"></span></summary>
-        <fieldset id="choices"><legend>Include up to 5 PDFs. History stays with the open PDF.</legend></fieldset>
-      </details>
-      <div id="messages" role="log" aria-label="Conversation"></div>
-      <button id="scrollBottom" type="button" hidden aria-label="Scroll to latest message"><i class="bx bx-down-arrow-alt"></i></button>
-      <div class="compose">
-        {% if not local %}
-        <div id="prompts">
-          <button type="button"><i class="bx bx-list-ul"></i> Summarize this document</button><button type="button"><i class="bx bx-bulb"></i> List key takeaways</button><button type="button"><i class="bx bx-calendar"></i> Find important dates</button>
+      <section id="conversation" hidden>
+        <details id="selection">
+          <summary><i class="bx bx-folder-open"></i> Choose documents <span id="count"></span></summary>
+          <fieldset id="choices"><legend>Include up to 5 PDFs. History stays with the open PDF.</legend></fieldset>
+        </details>
+        <div id="messages" role="log" aria-label="Conversation"></div>
+        <button id="scrollBottom" type="button" hidden aria-label="Scroll to latest message"><i class="bx bx-down-arrow-alt"></i></button>
+        <div class="compose">
+          {% if not local %}
+          <div id="prompts">
+            <button type="button"><i class="bx bx-list-ul"></i> Summarize this document</button>
+            <button type="button"><i class="bx bx-bulb"></i> List key takeaways</button>
+            <button type="button"><i class="bx bx-calendar"></i> Find important dates</button>
+          </div>
+          {% endif %}
+          <div role="status"></div>
+          <form>
+            <textarea aria-label="{{ placeholder }}" placeholder="{{ placeholder }}" rows="1" required></textarea>
+            <button class="primary" aria-label="{{ 'Search' if local else 'Send' }}"><i class="bx {{ 'bx-search' if local else 'bx-up-arrow-alt' }}"></i></button>
+          </form>
+          <small>{{ notice }}</small>
         </div>
-        {% endif %}
-        <div role="status"></div>
-        <form>
-          <textarea aria-label="{{ placeholder }}" placeholder="{{ placeholder }}" rows="1" required></textarea>
-          <button class="primary" aria-label="{{ 'Search' if local else 'Send' }}"><i class="bx {{ 'bx-search' if local else 'bx-up-arrow-alt' }}"></i></button>
-        </form>
-        <small>{{ notice }}</small>
-      </div>
-    </section>
-    <div id="divider" role="separator" aria-orientation="vertical" aria-label="Resize preview pane" tabindex="0"></div>
-    <section id="preview" hidden aria-label="Document preview">
-      <div class="preview-head">
-        <strong id="previewName"></strong>
-        <div class="tools">
-          <div class="tool-group">
-            <button id="prev" aria-label="Previous page"><i class="bx bx-chevron-left"></i></button>
-            <label>Page <input id="page" type="number" min="1" value="1" aria-label="Page number"> <span id="total"></span></label>
-            <button id="next" aria-label="Next page"><i class="bx bx-chevron-right"></i></button>
-          </div>
-          <div class="tool-group">
-            <button id="smaller" aria-label="Zoom out">−</button>
-            <button id="zoomLevel" type="button" title="Reset zoom" aria-label="Reset zoom to 100%">100%</button>
-            <button id="larger" aria-label="Zoom in">+</button>
-          </div>
-          <div class="tool-group">
-            <button id="textMode">Text</button>
-            <button id="close" aria-label="Close preview"><i class="bx bx-x"></i></button>
+      </section>
+      <div id="divider" role="separator" aria-orientation="vertical" aria-label="Resize preview pane" tabindex="0"></div>
+      <section id="preview" hidden aria-label="Document preview">
+        <div class="preview-head">
+          <strong id="previewName"></strong>
+          <div class="tools">
+            <div class="tool-group">
+              <button id="prev" aria-label="Previous page"><i class="bx bx-chevron-left"></i></button>
+              <label>Page <input id="page" type="number" min="1" value="1" aria-label="Page number"> <span id="total"></span></label>
+              <button id="next" aria-label="Next page"><i class="bx bx-chevron-right"></i></button>
+            </div>
+            <div class="tool-group">
+              <button id="smaller" aria-label="Zoom out">−</button>
+              <button id="zoomLevel" type="button" title="Reset zoom" aria-label="Reset zoom to 100%">100%</button>
+              <button id="larger" aria-label="Zoom in">+</button>
+            </div>
+            <div class="tool-group">
+              <button id="textMode">Text</button>
+              <button id="close" aria-label="Close preview"><i class="bx bx-x"></i></button>
+            </div>
           </div>
         </div>
-      </div>
-      <div id="sheet" aria-live="polite"></div>
-    </section>
+        <div id="sheet" aria-live="polite"></div>
+      </section>
     </div>
   </main>
 </div>

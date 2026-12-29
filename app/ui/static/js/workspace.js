@@ -68,83 +68,106 @@ async function request(url, data) {
   return result;
 }
 
+function showEmptyChat() {
+  const empty = document.createElement('div');
+  empty.className = 'empty-chat';
+  empty.innerHTML = '<i class="bx bx-message-square-dots"></i><p></p>';
+  empty.querySelector('p').textContent = find('#prompts')
+    ? 'Your PDF is ready. Ask a question below.'
+    : 'Your PDF is ready. Enter keywords below to find matching passages.';
+  messages.append(empty);
+}
+
+function renderLibrary(nav, files) {
+  const fragment = document.createDocumentFragment();
+  let group;
+  files.forEach((file, index) => {
+    if (group !== file.file_time_frame) {
+      group = file.file_time_frame;
+      const heading = document.createElement('h2');
+      heading.textContent = group;
+      fragment.append(heading);
+    }
+    const link = document.createElement('a');
+    link.href = '/index?sid=' + encodeURIComponent(file.src_id);
+    link.style.setProperty('--i', String(Math.min(index, 10)));
+    link.innerHTML = '<i class="bx bx-file"></i><span></span>';
+    link.lastChild.textContent = link.title = file.file_name;
+    fragment.append(link);
+    if (file.src_id === sid) {
+      link.setAttribute('aria-current', 'page');
+      find('#filename').textContent = file.file_name;
+    }
+  });
+  if (files.length) nav.replaceChildren(fragment);
+  else nav.textContent = 'Your uploaded PDFs will appear here.';
+}
+
+function renderChoices(files) {
+  const fragment = document.createDocumentFragment();
+  const sorted = [...files].sort((a, b) => Number(b.src_id === sid) - Number(a.src_id === sid));
+  for (const file of sorted) {
+    names.set(file.src_id, file.file_name);
+    const row = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = file.src_id;
+    box.checked = file.src_id === sid;
+    box.onchange = updateSelection;
+    row.append(box, document.createElement('span'));
+    fragment.append(row);
+  }
+  find('#choices').append(fragment);
+}
+
+async function loadDocument(files) {
+  renderChoices(files);
+  conversation.hidden = false;
+  input.disabled = true;
+  statusLine.textContent = 'Loading conversation…';
+
+  const history = await request('chat-handler/get-chat-history/' + encodeURIComponent(sid));
+  info.set(sid, history);
+  const previous = history.messages.at(-1)?.extra_ids || [];
+  for (const box of document.querySelectorAll('#choices input')) {
+    if (previous.includes(box.value)) box.checked = true;
+  }
+  updateSelection();
+  showSummary(history);
+
+  if (history.skipped_pages?.length) {
+    const warning = document.createElement('p');
+    warning.className = 'scanWarning';
+    warning.textContent = 'OCR could not read pages ' + history.skipped_pages.join(', ') + '. These pages are excluded from search.';
+    find('#selection').after(warning);
+  }
+
+  find('#panes').hidden = view.hidden = false;
+  legacy = textMode = history.text_only;
+  total = history.page_count || 1;
+  if (matchMedia('(min-width: 1051px)').matches) openSource(1);
+
+  if (history.messages.length) {
+    const msgFragment = document.createDocumentFragment();
+    history.messages.forEach(msg => msgFragment.append(buildMessage(msg)));
+    messages.append(msgFragment);
+    messages.scrollTop = messages.scrollHeight;
+  } else if (!messages.children.length) {
+    showEmptyChat();
+  }
+  statusLine.textContent = '';
+  input.disabled = false;
+}
+
 async function loadLibrary() {
   const nav = find('nav');
   if (sid) start.hidden = true;
   try {
     const files = await request('file-handler/get-user-old-files', new FormData());
-    const fragment = document.createDocumentFragment();
-    let group;
-    files.forEach((file, index) => {
-      if (group !== file.file_time_frame) {
-        group = file.file_time_frame;
-        const heading = document.createElement('h2');
-        heading.textContent = group;
-        fragment.append(heading);
-      }
-      const link = document.createElement('a');
-      link.href = '/index?sid=' + encodeURIComponent(file.src_id);
-      link.style.setProperty('--i', String(Math.min(index, 10)));
-      link.innerHTML = '<i class="bx bx-file"></i><span></span>';
-      link.lastChild.textContent = link.title = file.file_name;
-      fragment.append(link);
-      if (file.src_id === sid) {
-        link.setAttribute('aria-current', 'page');
-        find('#filename').textContent = file.file_name;
-      }
-    });
-    if (files.length) nav.replaceChildren(fragment);
-    else nav.textContent = 'Your uploaded PDFs will appear here.';
+    renderLibrary(nav, files);
     if (!sid) return;
     if (!nav.querySelector('[aria-current]')) throw new Error('Document not found.');
-    const choiceFragment = document.createDocumentFragment();
-    for (const file of files.sort((a,b) => Number(b.src_id === sid) - Number(a.src_id === sid))) {
-      names.set(file.src_id, file.file_name);
-      const row = document.createElement('label');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.value = file.src_id;
-      box.checked = file.src_id === sid;
-      box.onchange = updateSelection;
-      row.append(box, document.createElement('span'));
-      choiceFragment.append(row);
-    }
-    find('#choices').append(choiceFragment);
-    conversation.hidden = false;
-    input.disabled = true;
-    statusLine.textContent = 'Loading conversation…';
-    const history = await request('chat-handler/get-chat-history/' + encodeURIComponent(sid));
-    info.set(sid, history);
-    const previous = history.messages.at(-1)?.extra_ids || [];
-    for (const box of document.querySelectorAll('#choices input')) {
-      if (previous.includes(box.value)) box.checked = true;
-    }
-    updateSelection();
-    showSummary(history);
-    if (history.skipped_pages?.length) {
-      const warning = document.createElement('p');
-      warning.className = 'scanWarning';
-      warning.textContent = 'OCR could not read pages ' + history.skipped_pages.join(', ') + '. These pages are excluded from search.';
-      find('#selection').after(warning);
-    }
-    find('#panes').hidden = view.hidden = false;
-    legacy = textMode = history.text_only;
-    total = history.page_count || 1;
-    if (matchMedia('(min-width: 1051px)').matches) openSource(1);
-    if (history.messages.length) {
-      const msgFragment = document.createDocumentFragment();
-      history.messages.forEach(msg => msgFragment.append(buildMessage(msg)));
-      messages.append(msgFragment);
-      messages.scrollTop = messages.scrollHeight;
-    } else if (!messages.children.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty-chat';
-      empty.innerHTML = '<i class="bx bx-message-square-dots"></i><p></p>';
-      empty.querySelector('p').textContent = find('#prompts') ? 'Your PDF is ready. Ask a question below.' : 'Your PDF is ready. Enter keywords below to find matching passages.';
-      messages.append(empty);
-    }
-    statusLine.textContent = '';
-    input.disabled = false;
+    await loadDocument(files);
   } catch (err) {
     conversation.hidden = true;
     start.hidden = false;
@@ -217,8 +240,10 @@ const _mdRenderer = window.marked ? (() => {
 
 const workspace = find('.workspace');
 function setTheme(dark) {
+  const themeBtn = find('#theme');
   workspace.classList.toggle('dark', dark);
-  find('#theme').innerHTML = dark ? '<i class="bx bx-sun"></i> Light mode' : '<i class="bx bx-moon"></i> Dark mode';
+  themeBtn.setAttribute('aria-pressed', String(dark));
+  themeBtn.innerHTML = dark ? '<i class="bx bx-sun"></i> Light mode' : '<i class="bx bx-moon"></i> Dark mode';
 }
 setTheme(localStorage.getItem('theme') === 'dark');
 find('#theme').onclick = () => {
@@ -322,9 +347,11 @@ divider.onpointerdown = event => {
     divider.classList.remove('dragging');
     divider.removeEventListener('pointermove', move);
     divider.removeEventListener('pointerup', stop);
+    divider.removeEventListener('pointercancel', stop);
   };
   divider.addEventListener('pointermove', move);
   divider.addEventListener('pointerup', stop);
+  divider.addEventListener('pointercancel', stop);
 };
 divider.ondblclick = () => panes.style.removeProperty('--preview-width');
 
@@ -450,6 +477,10 @@ async function streamAnswer(query, bubble, extras) {
   }
 }
 
+function setCopyLabel(button, icon, label) {
+  button.innerHTML = `<i class="bx ${icon}"></i> ${label}`;
+}
+
 function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
   const item = document.createElement('article');
   item.className = role;
@@ -458,32 +489,32 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
   item.append(body);
   if (role === 'user' && extra_ids.length) {
     const scope = document.createElement('small');
-    scope.textContent = [sid, ...extra_ids].map((id,i) => 'D' + (i+1) + ' · ' + names.get(id)).join(' / ');
+    scope.textContent = [sid, ...extra_ids].map((id, i) => 'D' + (i + 1) + ' · ' + names.get(id)).join(' / ');
     item.prepend(scope);
   }
   if (role === 'ai') {
     if (_mdRenderer) {
       body.innerHTML = marked.parse(body.innerHTML, {renderer: _mdRenderer, breaks: true});
     }
-    for (const {page, src_id} of sources || pages.map(page => ({page, src_id:sid}))) {
+    for (const {page, src_id} of sources || pages.map(page => ({page, src_id: sid}))) {
       const button = document.createElement('button');
       button.className = 'citation';
       button.dataset.page = String(page);
       button.dataset.srcId = src_id;
       if (!preview.hidden && currentPage === page && previewId === src_id) button.classList.add('active');
-      button.textContent = (sources ? 'D' + ([sid,...extra_ids].indexOf(src_id)+1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
+      button.textContent = (sources ? 'D' + ([sid, ...extra_ids].indexOf(src_id) + 1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
       button.setAttribute('aria-controls', 'preview');
       button.onclick = () => openSource(page, src_id);
       item.append(button);
     }
     const copy = document.createElement('button');
     copy.type = 'button';
-    copy.innerHTML = '<i class="bx bx-copy"></i> Copy';
+    setCopyLabel(copy, 'bx-copy', 'Copy');
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(content);
-        copy.innerHTML = '<i class="bx bx-check"></i> Copied';
-        setTimeout(() => { copy.innerHTML = '<i class="bx bx-copy"></i> Copy'; }, 1600);
+        setCopyLabel(copy, 'bx-check', 'Copied');
+        setTimeout(() => setCopyLabel(copy, 'bx-copy', 'Copy'), 1600);
       } catch {
         copy.textContent = 'Select the text to copy';
       }
@@ -536,7 +567,7 @@ input.form.onsubmit = async event => {
   event.preventDefault();
   const query = input.value.trim();
   if (!query || input.disabled) return;
-  if (!messages.children.length || messages.querySelector('.empty-chat')) messages.replaceChildren();
+  messages.querySelector('.empty-chat')?.remove();
   const extras = selected().slice(1);
   find('#selection').open = false;
   find('#choices').disabled = true;
