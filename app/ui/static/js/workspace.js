@@ -34,7 +34,8 @@ function showSummary(history) {
   card.className = 'overview';
   card.open = !history.messages.length;
   const title = document.createElement('summary');
-  title.textContent = 'Document summary · ' + pageCount(history.page_count);
+  title.innerHTML = '<i class="bx bx-file-find" aria-hidden="true"></i> <span></span>';
+  title.querySelector('span').textContent = 'Document summary · ' + pageCount(history.page_count);
   card.append(title);
   for (const {page, text} of history.summary) {
     const line = document.createElement('p');
@@ -381,7 +382,7 @@ async function openSource(page, id = previewId) {
     URL.revokeObjectURL(imageUrl);
     imageUrl = '';
   }
-  sheet.textContent = 'Loading page…';
+  sheet.innerHTML = '<span class="sheet-loading"><i class="bx bx-loader-alt bx-spin"></i> Loading page…</span>';
   try {
     if (!info.has(id)) info.set(id, await request('chat-handler/overview/' + encodeURIComponent(id)));
     if (signal.aborted) return;
@@ -493,22 +494,35 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
     item.prepend(scope);
   }
   if (role === 'ai') {
+    const roleLabel = document.createElement('div');
+    roleLabel.className = 'msg-role';
+    roleLabel.innerHTML = '<i class="bx bx-sparkles" aria-hidden="true"></i><span>DocuSense AI</span>';
+    item.prepend(roleLabel);
     if (_mdRenderer) {
       body.innerHTML = marked.parse(body.innerHTML, {renderer: _mdRenderer, breaks: true});
     }
-    for (const {page, src_id} of sources || pages.map(page => ({page, src_id: sid}))) {
-      const button = document.createElement('button');
-      button.className = 'citation';
-      button.dataset.page = String(page);
-      button.dataset.srcId = src_id;
-      if (!preview.hidden && currentPage === page && previewId === src_id) button.classList.add('active');
-      button.textContent = (sources ? 'D' + ([sid, ...extra_ids].indexOf(src_id) + 1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
-      button.setAttribute('aria-controls', 'preview');
-      button.onclick = () => openSource(page, src_id);
-      item.append(button);
+    const foot = document.createElement('div');
+    foot.className = 'msg-foot';
+    const citeList = sources || pages.map(page => ({page, src_id: sid}));
+    if (citeList.length) {
+      const citations = document.createElement('div');
+      citations.className = 'citations';
+      for (const {page, src_id} of citeList) {
+        const button = document.createElement('button');
+        button.className = 'citation';
+        button.dataset.page = String(page);
+        button.dataset.srcId = src_id;
+        if (!preview.hidden && currentPage === page && previewId === src_id) button.classList.add('active');
+        button.textContent = (sources ? 'D' + ([sid, ...extra_ids].indexOf(src_id) + 1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
+        button.setAttribute('aria-controls', 'preview');
+        button.onclick = () => openSource(page, src_id);
+        citations.append(button);
+      }
+      foot.append(citations);
     }
     const copy = document.createElement('button');
     copy.type = 'button';
+    copy.className = 'copy-btn';
     setCopyLabel(copy, 'bx-copy', 'Copy');
     copy.onclick = async () => {
       try {
@@ -519,7 +533,8 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
         copy.textContent = 'Select the text to copy';
       }
     };
-    item.append(copy);
+    foot.append(copy);
+    item.append(foot);
   }
   return item;
 }

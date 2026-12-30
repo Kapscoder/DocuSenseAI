@@ -17,9 +17,12 @@
   <main class="desk">
     <header>
       <button id="menu" aria-label="Documents" aria-controls="library" aria-expanded="false"><i class="bx bx-menu"></i></button>
-      <strong id="filename">My workspace</strong>
+      <div class="doc-title">
+        <i class="bx bx-file-blank" aria-hidden="true"></i>
+        <strong id="filename">My workspace</strong>
+      </div>
       <span class="mode-badge">{{ 'Local search' if local else 'AI chat' }}</span>
-      <button id="view" hidden aria-controls="preview" aria-expanded="false"><i class="bx bx-book-open"></i> Preview</button>
+      <button id="view" hidden aria-controls="preview" aria-expanded="false" title="Toggle PDF preview"><i class="bx bx-book-open"></i> Preview</button>
     </header>
     <div id="start">
       <span class="eyebrow"><i class="bx bx-sparkles"></i> {{ 'Instant keyword search' if local else 'AI-powered PDF workspace' }}</span>
@@ -60,9 +63,12 @@
           <div role="status"></div>
           <form>
             <textarea aria-label="{{ placeholder }}" placeholder="{{ placeholder }}" rows="1" required></textarea>
-            <button class="primary" aria-label="{{ 'Search' if local else 'Send' }}"><i class="bx {{ 'bx-search' if local else 'bx-up-arrow-alt' }}"></i></button>
+            <button class="primary" aria-label="{{ 'Search' if local else 'Send' }}" title="{{ 'Search' if local else 'Send (Enter)' }}"><i class="bx {{ 'bx-search' if local else 'bx-up-arrow-alt' }}"></i></button>
           </form>
-          <small>{{ notice }}</small>
+          <div class="compose-foot">
+            <small>{{ notice }}</small>
+            <span class="key-hint" aria-hidden="true"><kbd>Enter</kbd> to {{ 'search' if local else 'send' }} · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line</span>
+          </div>
         </div>
       </section>
       <div id="divider" role="separator" aria-orientation="vertical" aria-label="Resize preview pane" tabindex="0"></div>
@@ -71,18 +77,18 @@
           <strong id="previewName"></strong>
           <div class="tools">
             <div class="tool-group">
-              <button id="prev" aria-label="Previous page"><i class="bx bx-chevron-left"></i></button>
+              <button id="prev" aria-label="Previous page" title="Previous page (←)"><i class="bx bx-chevron-left"></i></button>
               <label>Page <input id="page" type="number" min="1" value="1" aria-label="Page number"> <span id="total"></span></label>
-              <button id="next" aria-label="Next page"><i class="bx bx-chevron-right"></i></button>
+              <button id="next" aria-label="Next page" title="Next page (→)"><i class="bx bx-chevron-right"></i></button>
             </div>
             <div class="tool-group">
-              <button id="smaller" aria-label="Zoom out">−</button>
+              <button id="smaller" aria-label="Zoom out" title="Zoom out">−</button>
               <button id="zoomLevel" type="button" title="Reset zoom" aria-label="Reset zoom to 100%">100%</button>
-              <button id="larger" aria-label="Zoom in">+</button>
+              <button id="larger" aria-label="Zoom in" title="Zoom in">+</button>
             </div>
             <div class="tool-group">
-              <button id="textMode">Text</button>
-              <button id="close" aria-label="Close preview"><i class="bx bx-x"></i></button>
+              <button id="textMode" title="Switch between PDF and extracted text">Text</button>
+              <button id="close" aria-label="Close preview" title="Close preview (Esc)"><i class="bx bx-x"></i></button>
             </div>
           </div>
         </div>

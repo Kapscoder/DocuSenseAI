@@ -159,6 +159,9 @@ header {
   border-bottom:1px solid var(--line);
 }
 .dark header {background:rgba(22,33,54,.88)}
+.doc-title {display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.doc-title .bx {font-size:19px;color:var(--blue);flex-shrink:0}
+.dark .doc-title .bx {color:#8cb6ff}
 header strong {font-size:15.5px;letter-spacing:-.015em;font-weight:650}
 header .mode-badge {
   margin-left:auto;white-space:nowrap;font-size:12.5px;font-weight:600;
@@ -241,11 +244,17 @@ article.user {
 }
 article.ai {border-bottom-left-radius:4px}
 article.thinking {padding:14px 18px}
+.msg-role {
+  display:flex;align-items:center;gap:6px;margin-bottom:8px;
+  font-size:12px;font-weight:700;letter-spacing:.01em;color:var(--blue);white-space:normal;
+}
+.msg-role .bx {font-size:15px}
+.dark .msg-role {color:#8cb6ff}
 .typing-dots {display:flex;align-items:center;gap:6px;height:20px}
 .typing-dots span {width:7px;height:7px;border-radius:50%;background:var(--blue);animation:typingBounce 1.15s ease-in-out infinite}
 .typing-dots span:nth-child(2) {animation-delay:.16s}
 .typing-dots span:nth-child(3) {animation-delay:.32s}
-article div {white-space:pre-wrap}
+article > div:not(.msg-role):not(.msg-foot) {white-space:pre-wrap}
 article.ai div p {margin:0 0 10px}
 article.ai div p:last-child,article.ai div ul:last-child,article.ai div ol:last-child {margin-bottom:0}
 article.ai div ul,article.ai div ol {margin:6px 0 10px;padding-left:20px}
@@ -257,14 +266,20 @@ article.ai div table {border-collapse:collapse;margin:10px 0;font-size:14px;max-
 article.ai div th,article.ai div td {border:1px solid var(--line);padding:7px 11px;text-align:left}
 article.ai div th {background:#f2f5fc;font-weight:600}
 article pre,article table {overflow:auto;display:block}
+.msg-foot {
+  display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--line);white-space:normal;
+}
+.citations {display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0;white-space:normal}
 article button {
-  display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:12.5px;font-weight:600;margin-top:12px;
+  display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:12.5px;font-weight:600;
   padding:5px 10px;border-radius:7px;transition:background .16s var(--ease),color .16s var(--ease),transform .16s var(--ease);
 }
 article button:hover {background:#eef3ff;color:var(--blue)}
+article .copy-btn {margin-left:auto;flex-shrink:0}
 article .bx {font-size:15px}
 article .citation {
-  background:#eef3ff;color:var(--blue);border:1px solid #d7e3ff;border-radius:8px;padding:5px 10px;margin-right:6px;
+  background:#eef3ff;color:var(--blue);border:1px solid #d7e3ff;border-radius:8px;padding:5px 10px;
   max-width:100%;overflow-wrap:anywhere;text-align:left;
 }
 article .citation:hover {transform:translateY(-1px)}
@@ -278,6 +293,13 @@ article .citation.active {background:var(--blue);color:white;border-color:var(--
   transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .22s var(--ease);
 }
 .compose form:focus-within {border-color:var(--blue);box-shadow:0 8px 28px #295bef1a}
+.compose-foot {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:0 4px}
+.compose-foot small {margin:0;text-align:left}
+.key-hint {font-size:12px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.key-hint kbd {
+  font:inherit;font-size:11px;font-weight:600;padding:1px 5px;border-radius:4px;
+  background:var(--surface);border:1px solid var(--line);
+}
 textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-height:140px;line-height:24px;padding:9px 10px;background:transparent}
 .compose .primary {min-height:42px;width:42px;border-radius:11px;flex-shrink:0}
 #prompts {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;animation:fadeUp .32s var(--ease)}
@@ -310,7 +332,7 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 #selection,.overview,#previewName {background:var(--surface);color:var(--ink);font-size:14px}
 #selection {border-bottom:1px solid var(--line);padding:10px 5%}
 #selection summary,.overview summary {font-weight:600;cursor:pointer;line-height:1.6;display:flex;align-items:center;gap:8px}
-#selection summary .bx {font-size:17px;color:var(--blue)}
+#selection summary .bx,.overview summary .bx {font-size:17px;color:var(--blue)}
 #count,.overview button {color:#244fb9;background:#edf2ff;border-radius:7px;padding:3px 8px;margin-left:auto;font-size:12px;font-weight:600}
 .overview button {margin:0 6px 0 0;padding:3px 8px}
 #choices {border:none;min-width:0;padding:0;margin:10px 0 0;max-height:22vh;overflow:auto}
@@ -348,6 +370,12 @@ article.user small {color:rgba(255,255,255,.88);text-align:left;margin:0 0 6px;f
 #page {width:48px;border-radius:6px;padding:4px 2px;text-align:center;background:var(--canvas);border:1px solid var(--line);color:var(--ink);font-weight:600}
 #zoomLevel {min-width:46px;font-variant-numeric:tabular-nums;color:var(--muted)}
 #sheet {flex:1;overflow:auto;padding:20px;background:#e5ebf5;color:#445677;text-align:center;font-size:14px}
+.sheet-loading {
+  display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:8px 14px;
+  border-radius:99px;background:var(--surface);border:1px solid var(--line);
+  color:var(--ink);font-size:13px;font-weight:500;box-shadow:0 4px 12px #15264d10;
+}
+.sheet-loading .bx {font-size:16px;color:var(--blue)}
 #sheet img,#sheet div {display:block;margin:auto;background:white;border-radius:4px;box-shadow:0 8px 24px #122c531e}
 #sheet img {width:var(--zoom,100%);animation:fadeUp .2s var(--ease)}
 #sheet div {padding:7%;line-height:1.6;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--zoom,100%);color:#182640}
@@ -390,7 +418,8 @@ article.user small {color:rgba(255,255,255,.88);text-align:left;margin:0 0 6px;f
   #prompts {flex-wrap:nowrap;white-space:nowrap;overflow:auto;padding-bottom:2px}
 }
 @media(max-width:570px) {
-  header .mode-badge {display:none}
+  header .mode-badge,.key-hint {display:none}
+  .compose-foot small {text-align:center}
   #view {margin-left:auto}
   #sheet {padding:10px}
   .tools button {padding:0 6px}
