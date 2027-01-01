@@ -18,11 +18,12 @@ def password_bytes(password):
 
 @router.post("/register", status_code=201)
 def register_user(email: EmailStr = Form(...), password: str = Form(...)):
+    normalized_email = str(email).strip().lower()
     hashed = bcrypt.hashpw(password_bytes(password), bcrypt.gensalt()).decode()
     try:
         with engine.begin() as conn:
             conn.execute(text("INSERT INTO users (email, password) VALUES (:email, :password)"),
-                         dict(email=email, password=hashed))
+                         dict(email=normalized_email, password=hashed))
     except IntegrityError:
         raise HTTPException(409, "Email is already registered.")
     return {"detail": "User registered successfully."}
@@ -30,9 +31,10 @@ def register_user(email: EmailStr = Form(...), password: str = Form(...)):
 
 @router.post("/login")
 def login_user(response: Response, email: EmailStr = Form(...), password: str = Form(...)):
+    normalized_email = str(email).strip().lower()
     with engine.connect() as conn:
-        user = conn.execute(text("SELECT id, password FROM users WHERE email=:email"),
-                            dict(email=email)).first()
+        user = conn.execute(text("SELECT id, password FROM users WHERE LOWER(email)=:email"),
+                            dict(email=normalized_email)).first()
     if not user or not bcrypt.checkpw(password_bytes(password), user.password.encode()):
         raise HTTPException(401, "Invalid email or password.")
     create_session(response, user.id)

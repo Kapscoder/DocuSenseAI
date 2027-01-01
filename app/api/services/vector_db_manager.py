@@ -4,7 +4,7 @@ import math
 import re
 import sys
 from pathlib import Path
-from collections import Counter, OrderedDict
+from collections import Counter
 from functools import lru_cache
 from threading import Lock
 
@@ -12,7 +12,8 @@ import pymupdf
 from fastapi import HTTPException
 from langchain_core.embeddings import Embeddings
 from app.config import DATA, SEARCH_MODE, DOCUMENT_STORAGE
-from app.api.utils.db_utils import read_document_asset, has_document_asset
+from app.api.utils.cache_utils import LRUCache
+from app.api.utils.db_utils import read_document_asset
 
 VECTOR_DB = DATA / "vectorDB"
 pdf_lock = Lock()
@@ -142,8 +143,7 @@ def index_pdf(content, directory):
         store.save_local(str(directory))
 
 
-_CHUNKS_CACHE: OrderedDict[str, tuple[int, list]] = OrderedDict()
-_CHUNKS_CACHE_MAX = 16
+_CHUNKS_CACHE = LRUCache(maxsize=16)
 
 
 def read_chunks(directory):
@@ -156,12 +156,9 @@ def read_chunks(directory):
     mtime = path.stat().st_mtime_ns
     cached = _CHUNKS_CACHE.get(key)
     if cached is not None and cached[0] == mtime:
-        _CHUNKS_CACHE.move_to_end(key)
         return cached[1]
     chunks = json.loads(path.read_text(encoding="utf8"))
-    _CHUNKS_CACHE[key] = (mtime, chunks)
-    if len(_CHUNKS_CACHE) > _CHUNKS_CACHE_MAX:
-        _CHUNKS_CACHE.popitem(last=False)
+    _CHUNKS_CACHE.set(key, (mtime, chunks))
     return chunks
 
 

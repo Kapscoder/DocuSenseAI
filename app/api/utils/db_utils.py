@@ -3,7 +3,7 @@ import os
 from datetime import date, datetime
 
 from fastapi import HTTPException
-from sqlalchemy import URL, create_engine, text
+from sqlalchemy import URL, bindparam, create_engine, text
 from sqlalchemy.pool import NullPool
 from sqlalchemy.engine import make_url
 from app.config import DATA, ROOT, DB_BACKEND
@@ -99,6 +99,17 @@ def verify_document_owner(src_id, user_id):
             WHERE src_id=:src AND uploaded_by=:user"""), dict(src=src_id, user=user_id)).first()
         if exists is None:
             raise HTTPException(404, "Document not found")
+
+
+def verify_documents_owner(src_ids, user_id):
+    if not src_ids:
+        return
+    stmt = text("""SELECT src_id FROM file_uploads
+        WHERE uploaded_by=:user AND src_id IN :ids""").bindparams(bindparam("ids", expanding=True))
+    with engine.connect() as conn:
+        found = {str(row[0]) for row in conn.execute(stmt, dict(user=user_id, ids=list(src_ids)))}
+    if len(found) != len(set(src_ids)):
+        raise HTTPException(404, "Document not found")
 
 
 def get_chat_history(src_id, user_id):
