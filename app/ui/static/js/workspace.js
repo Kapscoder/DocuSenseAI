@@ -9,18 +9,25 @@ const input = find('textarea');
 const browse = find('#browse');
 const drop = find('#drop');
 const menu = find('#menu');
+const choices = find('#choices');
+const countBadge = find('#count');
+const nav = find('nav');
 const names = new Map();
 const info = new Map();
+const pageCache = new Map();
+const MAX_CACHED_PAGES = 20;
 let previewId = sid;
 
 function selected() {
-  return [...document.querySelectorAll('#choices input:checked')].map(box => box.value);
+  return [...choices.querySelectorAll('input:checked')].map(box => box.value);
 }
 
 function updateSelection() {
-  const ids = selected();
-  find('#count').textContent = ids.length + ' selected';
-  for (const box of document.querySelectorAll('#choices input')) {
+  const boxes = choices.querySelectorAll('input');
+  const ids = [];
+  for (const box of boxes) if (box.checked) ids.push(box.value);
+  countBadge.textContent = ids.length + ' selected';
+  for (const box of boxes) {
     box.disabled = box.value === sid || (!box.checked && ids.length >= 5);
     const index = ids.indexOf(box.value);
     box.nextSibling.textContent = (index < 0 ? '' : 'D' + (index + 1) + ' · ') + names.get(box.value);
@@ -240,20 +247,19 @@ const _mdRenderer = window.marked ? (() => {
 })() : null;
 
 const workspace = find('.workspace');
+const themeBtn = find('#theme');
 function setTheme(dark) {
-  const themeBtn = find('#theme');
   workspace.classList.toggle('dark', dark);
   themeBtn.setAttribute('aria-pressed', String(dark));
   themeBtn.innerHTML = dark ? '<i class="bx bx-sun"></i> Light mode' : '<i class="bx bx-moon"></i> Dark mode';
 }
 setTheme(localStorage.getItem('theme') === 'dark');
-find('#theme').onclick = () => {
+themeBtn.onclick = () => {
   setTheme(!workspace.classList.contains('dark'));
   localStorage.setItem('theme', workspace.classList.contains('dark') ? 'dark' : 'light');
 };
 find('.filter input').oninput = event => {
   const term = event.target.value.trim().toLowerCase();
-  const nav = find('nav');
   let group, visible = 0;
   for (const el of nav.children) {
     if (el.classList.contains('filter-empty')) continue;
@@ -293,8 +299,9 @@ const totalEl = find('#total');
 const prevBtn = find('#prev');
 const nextBtn = find('#next');
 const textModeBtn = find('#textMode');
+const zoomLevelEl = find('#zoomLevel');
 let currentPage = 1, total = 1, zoom = 100, textMode = false, legacy = false;
-let pending, imageUrl;
+let pending;
 
 function closePreview() {
   pending?.abort();
@@ -316,11 +323,11 @@ textModeBtn.onclick = () => {
 function resizePage(amount) {
   zoom = amount === 0 ? 100 : Math.min(250, Math.max(60, zoom + amount));
   sheet.style.setProperty('--zoom', zoom + '%');
-  find('#zoomLevel').textContent = zoom + '%';
+  zoomLevelEl.textContent = zoom + '%';
 }
 find('#larger').onclick = () => resizePage(20);
 find('#smaller').onclick = () => resizePage(-20);
-find('#zoomLevel').onclick = () => resizePage(0);
+zoomLevelEl.onclick = () => resizePage(0);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !preview.hidden && !workspace.classList.contains('open')) closePreview();
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -339,12 +346,19 @@ divider.onpointerdown = event => {
   event.preventDefault();
   divider.classList.add('dragging');
   divider.setPointerCapture(event.pointerId);
+  let raf = 0, lastX = event.clientX;
   const move = e => {
-    const rect = panes.getBoundingClientRect();
-    const pct = Math.min(70, Math.max(28, ((rect.right - e.clientX) / rect.width) * 100));
-    panes.style.setProperty('--preview-width', pct.toFixed(1) + '%');
+    lastX = e.clientX;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const rect = panes.getBoundingClientRect();
+      const pct = Math.min(70, Math.max(28, ((rect.right - lastX) / rect.width) * 100));
+      panes.style.setProperty('--preview-width', pct.toFixed(1) + '%');
+    });
   };
   const stop = () => {
+    if (raf) cancelAnimationFrame(raf);
     divider.classList.remove('dragging');
     divider.removeEventListener('pointermove', move);
     divider.removeEventListener('pointerup', stop);
@@ -366,6 +380,41 @@ function pageControls() {
   textModeBtn.textContent = textMode ? 'PDF' : 'Text';
 }
 
+function cachePage(key, entry) {
+  if (pageCache.has(key)) pageCache.delete(key);
+  else if (pageCache.size >= MAX_CACHED_PAGES) {
+    const oldestKey = pageCache.keys().next().value;
+    const oldest = pageCache.get(oldestKey);
+    pageCache.delete(oldestKey);
+    if (oldest?.url) URL.revokeObjectURL(oldest.url);
+  }
+  pageCache.set(key, entry);
+}
+
+function renderSheet(entry, page) {
+  if (textMode) {
+    const paper = document.createElement('div');
+    paper.textContent = entry.passages.join('\n\n');
+    sheet.replaceChildren(paper);
+    if (legacy) sheet.prepend('Text only · Re-upload for PDF preview');
+  } else {
+    total = entry.pageCount;
+    pageControls();
+    const img = new Image();
+    img.alt = 'PDF page ' + page;
+    img.src = entry.url;
+    sheet.replaceChildren(img);
+  }
+  sheet.scrollTo(0, 0);
+}
+
+window.addEventListener('pagehide', () => {
+  for (const entry of pageCache.values()) {
+    if (entry.url) URL.revokeObjectURL(entry.url);
+  }
+  pageCache.clear();
+});
+
 async function openSource(page, id = previewId) {
   pending?.abort();
   pending = new AbortController();
@@ -378,11 +427,6 @@ async function openSource(page, id = previewId) {
     btn.classList.toggle('active', Number(btn.dataset.page) === page && btn.dataset.srcId === id);
   }
   if (matchMedia('(max-width: 1050px)').matches) find('#close').focus();
-  if (imageUrl) {
-    URL.revokeObjectURL(imageUrl);
-    imageUrl = '';
-  }
-  sheet.innerHTML = '<span class="sheet-loading"><i class="bx bx-loader-alt bx-spin"></i> Loading page…</span>';
   try {
     if (!info.has(id)) info.set(id, await request('chat-handler/overview/' + encodeURIComponent(id)));
     if (signal.aborted) return;
@@ -393,28 +437,27 @@ async function openSource(page, id = previewId) {
     }
     previewName.textContent = names.get(id);
     pageControls();
+    const cacheKey = `${textMode ? 'text' : 'pdf'}:${id}:${page}`;
+    const cached = pageCache.get(cacheKey);
+    if (cached) {
+      cachePage(cacheKey, cached);
+      renderSheet(cached, page);
+      return;
+    }
+    sheet.innerHTML = '<span class="sheet-loading"><i class="bx bx-loader-alt bx-spin"></i> Loading page…</span>';
     const route = textMode ? 'chat-handler/source/' : 'file-handler/preview/';
     const response = await fetch('/api/' + route + encodeURIComponent(id) + '/' + page, {signal});
     if (response.status === 401) return location.replace('/login');
     if (!response.ok) throw new Error(textMode && response.status === 404 ? 'No text on this page.' : 'Unable to load this page.');
-    if (textMode) {
-      const data = await response.json();
-      if (signal.aborted) return;
-      const paper = document.createElement('div');
-      paper.textContent = data.passages.join('\n\n');
-      sheet.replaceChildren(paper);
-      if (legacy) sheet.prepend('Text only · Re-upload for PDF preview');
-    } else {
-      const blob = await response.blob();
-      if (signal.aborted) return;
-      total = Number(response.headers.get('X-Page-Count'));
-      pageControls();
-      const img = new Image();
-      img.alt = 'PDF page ' + page;
-      img.src = imageUrl = URL.createObjectURL(blob);
-      sheet.replaceChildren(img);
+    const entry = textMode
+      ? {passages: (await response.json()).passages}
+      : {url: URL.createObjectURL(await response.blob()), pageCount: Number(response.headers.get('X-Page-Count'))};
+    if (signal.aborted) {
+      if (entry.url) URL.revokeObjectURL(entry.url);
+      return;
     }
-    sheet.scrollTo(0, 0);
+    cachePage(cacheKey, entry);
+    renderSheet(entry, page);
   } catch (err) {
     if (!signal.aborted) sheet.textContent = err.message;
   }
@@ -515,7 +558,6 @@ function buildMessage({role, content, pages = [], sources, extra_ids = []}) {
         if (!preview.hidden && currentPage === page && previewId === src_id) button.classList.add('active');
         button.textContent = (sources ? 'D' + ([sid, ...extra_ids].indexOf(src_id) + 1) + ' · ' + names.get(src_id) + ' · ' : '') + 'Page ' + page;
         button.setAttribute('aria-controls', 'preview');
-        button.onclick = () => openSource(page, src_id);
         citations.append(button);
       }
       foot.append(citations);
@@ -543,6 +585,10 @@ const scrollBtn = find('#scrollBottom');
 messages.addEventListener('scroll', () => {
   const nearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
   scrollBtn.hidden = nearBottom;
+}, {passive: true});
+messages.addEventListener('click', event => {
+  const btn = event.target.closest('.citation');
+  if (btn) openSource(Number(btn.dataset.page), btn.dataset.srcId);
 });
 scrollBtn.onclick = () => messages.scrollTo({top: messages.scrollHeight, behavior: 'smooth'});
 
@@ -555,13 +601,13 @@ input.oninput = () => {
   input.style.height = 'auto';
   input.style.height = input.scrollHeight + 'px';
 };
-for (const button of document.querySelectorAll('#prompts button')) {
-  button.onclick = () => {
-    input.value = button.textContent.trim();
-    input.oninput();
-    input.focus();
-  };
-}
+find('#prompts')?.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  input.value = button.textContent.trim();
+  input.oninput();
+  input.focus();
+});
 input.onkeydown = event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
