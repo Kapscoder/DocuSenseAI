@@ -156,7 +156,7 @@ nav span,header strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsi
 header {
   display:flex;align-items:center;padding:0 24px;gap:12px;min-height:66px;
   background:rgba(255,255,255,.88);backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--line);
+  border-bottom:1px solid var(--line);user-select:none;
 }
 .dark header {background:rgba(22,33,54,.88)}
 .doc-title {display:flex;align-items:center;gap:8px;min-width:0;flex:1}
@@ -331,7 +331,8 @@ textarea {border:0;outline:none!important;resize:none;flex:1;min-width:0;max-hei
 /* Multi-doc selector & overview */
 #selection,.overview,#previewName {background:var(--surface);color:var(--ink);font-size:14px}
 #selection {border-bottom:1px solid var(--line);padding:10px 5%}
-#selection summary,.overview summary {font-weight:600;cursor:pointer;line-height:1.6;display:flex;align-items:center;gap:8px}
+#selection summary,.overview summary {font-weight:600;cursor:pointer;line-height:1.6;display:flex;align-items:center;gap:8px;transition:color .16s var(--ease)}
+#selection summary:hover,.overview summary:hover {color:var(--blue)}
 #selection summary .bx,.overview summary .bx {font-size:17px;color:var(--blue)}
 #count,.overview button {color:#244fb9;background:#edf2ff;border-radius:7px;padding:3px 8px;margin-left:auto;font-size:12px;font-weight:600}
 .overview button {margin:0 6px 0 0;padding:3px 8px}
@@ -364,12 +365,15 @@ article.user small {color:rgba(255,255,255,.88);text-align:left;margin:0 0 6px;f
 #preview {display:flex;flex-direction:column;width:var(--preview-width,49%);min-width:320px;max-width:70%;animation:fadeUp .22s var(--ease);background:var(--surface)}
 .preview-head {border-bottom:1px solid var(--line);background:var(--surface)}
 #previewName {display:block;padding:12px 16px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;font-size:13.5px;font-weight:650}
-.tools {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px 10px;font-size:13px;flex-wrap:wrap}
+.tools {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px 10px;font-size:13px;flex-wrap:wrap;user-select:none}
 .tool-group {display:inline-flex;align-items:center;gap:4px}
 .tools label {white-space:nowrap;color:var(--muted);font-size:12.5px}
 #page {width:48px;border-radius:6px;padding:4px 2px;text-align:center;background:var(--canvas);border:1px solid var(--line);color:var(--ink);font-weight:600}
 #zoomLevel {min-width:46px;font-variant-numeric:tabular-nums;color:var(--muted)}
 #sheet {flex:1;overflow:auto;padding:20px;background:#e5ebf5;color:#445677;text-align:center;font-size:14px}
+#sheet::-webkit-scrollbar,#choices::-webkit-scrollbar {width:6px;height:6px}
+#sheet::-webkit-scrollbar-thumb,#choices::-webkit-scrollbar-thumb {background:#cfd7e4;border-radius:99px}
+.dark #sheet::-webkit-scrollbar-thumb,.dark #choices::-webkit-scrollbar-thumb {background:#2c3d59}
 .sheet-loading {
   display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:8px 14px;
   border-radius:99px;background:var(--surface);border:1px solid var(--line);

@@ -150,6 +150,7 @@ async function loadDocument(files) {
     find('#selection').after(warning);
   }
 
+  find('#filename').title = names.get(sid) || '';
   find('#panes').hidden = view.hidden = false;
   legacy = textMode = history.text_only;
   total = history.page_count || 1;
@@ -597,9 +598,12 @@ function showMessage(msg) {
   messages.scrollTo({top: messages.scrollHeight, behavior: 'smooth'});
 }
 
+const sendBtn = input.form.querySelector('button');
+sendBtn.disabled = true;
 input.oninput = () => {
   input.style.height = 'auto';
   input.style.height = input.scrollHeight + 'px';
+  sendBtn.disabled = input.disabled || !input.value.trim();
 };
 find('#prompts')?.addEventListener('click', event => {
   const button = event.target.closest('button');
@@ -635,7 +639,7 @@ input.form.onsubmit = async event => {
   showMessage({role:'user', content:query, extra_ids:extras});
   input.value = '';
   input.oninput();
-  input.disabled = input.form.querySelector('button').disabled = true;
+  input.disabled = sendBtn.disabled = true;
   statusLine.textContent = extras.length ? 'Searching selected PDFs…' : 'Searching your PDF…';
   const thinking = showThinking();
   try {
@@ -650,7 +654,8 @@ input.form.onsubmit = async event => {
     input.oninput();
     statusLine.textContent = err.message;
   }
-  input.disabled = input.form.querySelector('button').disabled = false;
+  input.disabled = false;
+  sendBtn.disabled = !input.value.trim();
   find('#choices').disabled = false;
   input.focus();
 };
